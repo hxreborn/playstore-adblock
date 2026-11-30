@@ -31,7 +31,7 @@ enum class OptionalGroup(
                         FilterSwitch.HIDE_SEARCH_PROMOTIONS,
                         FilterSwitch.HIDE_SHORTS_AND_DRAMAS,
                         -> {
-                            Unit
+                            return@forEach
                         }
 
                         FilterSwitch.SORT_SEARCH_RESULTS -> {

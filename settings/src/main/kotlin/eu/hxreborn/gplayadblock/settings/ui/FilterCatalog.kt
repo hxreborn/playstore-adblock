@@ -197,6 +197,7 @@ internal val FilterSwitch.icon: ImageVector
             FilterSwitch.HIDE_PRE_REGISTRATION_GAMES -> Icons.Outlined.Event
             FilterSwitch.HIDE_SEARCH_PROMOTIONS -> Icons.AutoMirrored.Outlined.ManageSearch
             FilterSwitch.SORT_SEARCH_RESULTS -> Icons.AutoMirrored.Outlined.Sort
+            FilterSwitch.HIDE_SHORTS_AND_DRAMAS -> Icons.Outlined.VideoLibrary
             FilterSwitch.SUPPRESS_NOTIFICATION_BADGE -> Icons.Outlined.CircleNotifications
             FilterSwitch.HIDE_HELP -> Icons.AutoMirrored.Outlined.Help
             FilterSwitch.HIDE_PERSONALIZATION -> Icons.Outlined.Tune

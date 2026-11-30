@@ -76,6 +76,7 @@
     <string name="block_store_self_updates">阻止Play商店自我更新</string>
     <string name="block_store_self_updates_summary">固定当前Play商店版本，其他应用不受影响仍可正常更新</string>
     <string name="section_start_screen">启动页面</string>
+    <string name="section_apps_page">应用页面</string>
     <string name="section_search_sorting">搜索排序</string>
     <string name="start_screen_title">Play商店启动打开页面</string>
     <string name="start_tab_unchanged">保持Play商店默认</string>
@@ -150,6 +151,8 @@
     <string name="launcher_icon_hide_confirm">隐藏图标</string>
     <string name="apply_settings_failed_title">无法应用设置</string>
     <string name="apply_settings_failed_body">请重试，如果持续失败，请查看模块日志</string>
+    <string name="hide_shorts_and_dramas">隐藏短视频和短剧</string>
+    <string name="hide_shorts_and_dramas_summary">移除 Play 短视频和短剧栏目</string>
     <string name="sort_search_results">开启搜索结果排序</string>
     <string name="sort_search_results_summary">手机端搜索结果增加排序选择标签</string>
     <string name="minimum_ratings_title">高评分筛选最低评价数</string>

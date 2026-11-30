@@ -83,6 +83,7 @@
     <string name="block_store_self_updates_summary">Keeps the installed Play Store version. Other apps still update</string>
 
     <string name="section_start_screen">Start screen</string>
+    <string name="section_apps_page">Apps page</string>
     <string name="section_search_sorting">Search sorting</string>
     <string name="start_screen_title">Open Play Store on</string>
     <string name="start_tab_unchanged">Keep Play Store\'s choice</string>

@@ -175,14 +175,24 @@ object StreamCacheFilter {
             ) {
                 // An empty first page makes the Apps tab show "No results found" instead of
                 // fetching more, so one shelf the person filtered stays.
+                val isUserFilter = { key: String ->
+                    classifier.isUserFilter(removableCasesByKey[key] ?: 0)
+                }
                 val keep =
-                    removableCasesByKey.entries
-                        .firstOrNull { classifier.isUserFilter(it.value) }
-                        ?.key
+                    RemovableNodes.topmost(
+                        removableCasesByKey.keys.filter(isUserFilter),
+                        removableCasesByKey.keys,
+                        parentMap,
+                    )
                 if (keep != null) {
                     removableKeys =
                         RemovableNodes.select(
-                            RemovableNodes.without(removableCasesByKey.keys, keep, parentMap),
+                            RemovableNodes.without(
+                                removableCasesByKey.keys,
+                                keep,
+                                parentMap,
+                                exempt = isUserFilter,
+                            ),
                             parentMap,
                         )
                 }

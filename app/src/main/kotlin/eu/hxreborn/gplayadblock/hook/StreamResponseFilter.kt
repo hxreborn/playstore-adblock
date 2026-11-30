@@ -142,17 +142,27 @@ object StreamResponseFilter {
             val parentMap = parents(decodedNodes)
             var removableIds = RemovableNodes.select(removableCasesById.keys, parentMap)
             val nodeIds = decodedNodes.keys.mapNotNull { nodeIdField.get(it) }
-            if (nodeIds.isNotEmpty() && removableIds.containsAll(nodeIds)) {
+            val isUserFilter = { id: Any -> classifier.isUserFilter(removableCasesById[id] ?: 0) }
+            if (nodeIds.isNotEmpty() &&
+                RemovableNodes.survivors(nodeIds, removableIds, parentMap).isEmpty()
+            ) {
                 // A page with nothing left makes the Apps tab say "No results found" and never
                 // load more, so one shelf the person filtered stays.
                 val keep =
-                    removableCasesById.entries
-                        .firstOrNull { classifier.isUserFilter(it.value) }
-                        ?.key
+                    RemovableNodes.topmost(
+                        removableCasesById.keys.filter(isUserFilter),
+                        removableCasesById.keys,
+                        parentMap,
+                    )
                 if (keep != null) {
                     removableIds =
                         RemovableNodes.select(
-                            RemovableNodes.without(removableCasesById.keys, keep, parentMap),
+                            RemovableNodes.without(
+                                removableCasesById.keys,
+                                keep,
+                                parentMap,
+                                exempt = isUserFilter,
+                            ),
                             parentMap,
                         )
                 }

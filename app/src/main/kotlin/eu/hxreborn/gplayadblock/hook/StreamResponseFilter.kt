@@ -139,7 +139,24 @@ object StreamResponseFilter {
                     decodeRoot(wrapper)?.let { decoded -> decodedRoots[wrapper] = decoded }
                 }
 
-            val removableIds = RemovableNodes.select(removableCasesById.keys, parents(decodedNodes))
+            val parentMap = parents(decodedNodes)
+            var removableIds = RemovableNodes.select(removableCasesById.keys, parentMap)
+            val nodeIds = decodedNodes.keys.mapNotNull { nodeIdField.get(it) }
+            if (nodeIds.isNotEmpty() && removableIds.containsAll(nodeIds)) {
+                // A page with nothing left makes the Apps tab say "No results found" and never
+                // load more, so one shelf the person filtered stays.
+                val keep =
+                    removableCasesById.entries
+                        .firstOrNull { classifier.isUserFilter(it.value) }
+                        ?.key
+                if (keep != null) {
+                    removableIds =
+                        RemovableNodes.select(
+                            RemovableNodes.without(removableCasesById.keys, keep, parentMap),
+                            parentMap,
+                        )
+                }
+            }
             val replacement =
                 editor.copy(response) { mutableResponse ->
                     for ((field, originalList) in lists) {
@@ -209,7 +226,8 @@ object StreamResponseFilter {
                         id,
                         RemovableNodes.Parent(
                             childIds = childIds.filterNotNull(),
-                            paginated = paginated(children),
+                            paginated =
+                                paginated(children) && !classifier.collapsesPaginatedParents,
                         ),
                     )
                 }

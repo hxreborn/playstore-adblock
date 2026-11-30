@@ -161,6 +161,8 @@
     <string name="launcher_icon_hide_confirm">Скрыть значок</string>
     <string name="apply_settings_failed_title">Не удалось применить настройки</string>
     <string name="apply_settings_failed_body">Повторите попытку. Если ошибка повторится, проверьте журналы модуля</string>
+    <string name="hide_shorts_and_dramas">Скрывать шорты и драмы</string>
+    <string name="hide_shorts_and_dramas_summary">Убирает разделы Play Shorts и коротких драм</string>
     <string name="sort_search_results">Сортировать результаты поиска</string>
     <string name="sort_search_results_summary">Добавляет кнопку «Сортировка» в результаты поиска на телефонах</string>
     <string name="minimum_ratings_title">Минимум оценок для «Highest rated»</string>

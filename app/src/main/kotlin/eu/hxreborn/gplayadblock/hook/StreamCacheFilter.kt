@@ -162,13 +162,31 @@ object StreamCacheFilter {
             if (removableCasesByKey.isEmpty() && presentationRewrites.isEmpty()) return null
 
             val rootRecord = record(root, keyFor)
-            val removableKeys =
-                RemovableNodes.select(
-                    removableCasesByKey.keys,
-                    records.mapValues { (_, record) ->
-                        RemovableNodes.Parent(record.childKeys, record.hasContinuation)
-                    },
-                )
+            val parentMap =
+                records.mapValues { (_, record) ->
+                    RemovableNodes.Parent(
+                        record.childKeys,
+                        record.hasContinuation && !classifier.collapsesPaginatedParents,
+                    )
+                }
+            var removableKeys = RemovableNodes.select(removableCasesByKey.keys, parentMap)
+            if (rootList.isNotEmpty() &&
+                rootList.all { child -> child != null && keyFor(child) in removableKeys }
+            ) {
+                // An empty first page makes the Apps tab show "No results found" instead of
+                // fetching more, so one shelf the person filtered stays.
+                val keep =
+                    removableCasesByKey.entries
+                        .firstOrNull { classifier.isUserFilter(it.value) }
+                        ?.key
+                if (keep != null) {
+                    removableKeys =
+                        RemovableNodes.select(
+                            RemovableNodes.without(removableCasesByKey.keys, keep, parentMap),
+                            parentMap,
+                        )
+                }
+            }
 
             val filteredRootChildren =
                 rootList.filterNot { child ->

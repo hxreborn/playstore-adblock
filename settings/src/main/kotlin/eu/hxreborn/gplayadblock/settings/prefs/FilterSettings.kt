@@ -27,15 +27,39 @@ enum class StartTab {
     YOU,
 }
 
+/** Identifies a Play Store shelf by what the server sends for it. */
+sealed interface ShelfMatch {
+    /** A shelf of the given cluster type. */
+    data class Cluster(
+        val case: Int,
+    ) : ShelfMatch
+
+    /** Any shelf holding cards of the given kind. */
+    data class Card(
+        val kind: Int,
+    ) : ShelfMatch
+
+    /** A shelf whose server log tag contains [tag]. */
+    data class ServerLogTag(
+        val tag: String,
+    ) : ShelfMatch
+}
+
 enum class FilterSwitch(
     val key: String,
     val category: FilterCategory,
     val hiddenTab: StartTab? = null,
+    val shelf: ShelfMatch? = null,
 ) {
     HIDE_LIVE_OPS("hide_live_ops", FilterCategory.CONTENT),
     HIDE_PRE_REGISTRATION_GAMES("hide_pre_registration_games", FilterCategory.CONTENT),
     HIDE_SEARCH_PROMOTIONS("hide_search_promotions", FilterCategory.CONTENT),
     SORT_SEARCH_RESULTS("sort_search_results", FilterCategory.CONTENT),
+    HIDE_SHORTS_AND_DRAMAS(
+        "hide_shorts_and_dramas",
+        FilterCategory.CONTENT,
+        shelf = ShelfMatch.Cluster(216),
+    ),
     SUPPRESS_NOTIFICATION_BADGE("suppress_notification_badge", FilterCategory.ACCOUNT_MENU),
     HIDE_HELP("hide_help", FilterCategory.ACCOUNT_MENU),
     HIDE_PERSONALIZATION("hide_personalization", FilterCategory.ACCOUNT_MENU),

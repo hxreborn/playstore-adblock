@@ -127,4 +127,19 @@ class RemovableNodesTest {
 
         assertEquals(emptySet<String>(), removable)
     }
+
+    @Test
+    fun `keeping one shelf spares it, its cards and no ancestors collapse`() {
+        val parents =
+            mapOf(
+                "page" to parent("a", "b"),
+                "a" to parent("a1", "a2"),
+            )
+        val removable = setOf("a", "a1", "a2", "b")
+
+        val kept = RemovableNodes.without(removable, "a", parents)
+
+        assertEquals(setOf("b"), kept)
+        assertEquals(setOf("b"), RemovableNodes.select(kept, parents))
+    }
 }

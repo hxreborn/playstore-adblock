@@ -38,6 +38,8 @@ class FullRemovalPolicy internal constructor(
     },
 ) : RemovalPolicy {
     private val contentCases = Collections.synchronizedMap(WeakHashMap<Any, Int>())
+    private val clusterSentinels = shelfClusters.mapTo(mutableSetOf()) { SHELF_CLUSTER_BASE - it }
+    private val cardSentinels = shelfCards.mapTo(mutableSetOf()) { SHELF_CARD_BASE - it }
 
     override fun classify(presentation: Any): Int {
         val sponsoredCase = sponsored.classify(presentation)
@@ -72,21 +74,13 @@ class FullRemovalPolicy internal constructor(
             EDITORIAL_PROMOTION_CARD -> "card:editorialPromotion"
             PRE_REGISTRATION_GAMES_CLUSTER -> "cluster:preRegistrationGames"
             SEARCH_PROMOTION_CLUSTER -> "cluster:searchPromotion"
-            in shelfSentinels(shelfClusters, SHELF_CLUSTER_BASE) ->
-                "shelf:cluster${SHELF_CLUSTER_BASE - case}"
-            in shelfSentinels(shelfCards, SHELF_CARD_BASE) ->
-                "shelf:card${SHELF_CARD_BASE - case}"
+            in clusterSentinels -> "shelf:cluster${SHELF_CLUSTER_BASE - case}"
+            in cardSentinels -> "shelf:card${SHELF_CARD_BASE - case}"
             else -> sponsored.caseName(case)
         }
 
     private fun isShelfCase(case: Int): Boolean =
-        case in shelfSentinels(shelfClusters, SHELF_CLUSTER_BASE) ||
-            case in shelfSentinels(shelfCards, SHELF_CARD_BASE)
-
-    private fun shelfSentinels(
-        numbers: Set<Int>,
-        base: Int,
-    ): Set<Int> = numbers.mapTo(mutableSetOf()) { base - it }
+        case in clusterSentinels || case in cardSentinels
 
     override fun strippedPresentation(
         presentation: Any,

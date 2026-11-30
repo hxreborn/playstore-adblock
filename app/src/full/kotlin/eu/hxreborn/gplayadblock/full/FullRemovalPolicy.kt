@@ -79,8 +79,7 @@ class FullRemovalPolicy internal constructor(
             else -> sponsored.caseName(case)
         }
 
-    private fun isShelfCase(case: Int): Boolean =
-        case in clusterSentinels || case in cardSentinels
+    private fun isShelfCase(case: Int): Boolean = case in clusterSentinels || case in cardSentinels
 
     override fun strippedPresentation(
         presentation: Any,

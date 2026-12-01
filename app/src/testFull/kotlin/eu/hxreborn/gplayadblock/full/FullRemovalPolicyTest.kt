@@ -39,6 +39,7 @@ class FullRemovalPolicyTest {
         hideLiveOps: Boolean = false,
         hidePreRegistrationGames: Boolean = false,
         hideSearchPromotions: Boolean = false,
+        shelfClusters: Set<Int> = emptySet(),
     ) = FullRemovalPolicy(
         sponsored = sponsored,
         presentationKindField = field<Presentation>("kind"),
@@ -52,6 +53,7 @@ class FullRemovalPolicyTest {
         hideLiveOps = hideLiveOps,
         hidePreRegistrationGames = hidePreRegistrationGames,
         hideSearchPromotions = hideSearchPromotions,
+        shelfClusters = shelfClusters,
     )
 
     private val everyFilterOn =
@@ -162,6 +164,27 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `a shorts and dramas shelf is removed only when its filter is on`() {
+        val presentation = cluster(SHORTS_AND_DRAMAS_CLUSTER)
+        assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+        val on = policy(shelfClusters = setOf(SHORTS_AND_DRAMAS_CLUSTER))
+        val case = on.classify(presentation)
+        assertTrue(on.isRemovable(case))
+        assertTrue(on.isUserFilter(case))
+        assertEquals("shelf:cluster216", on.caseName(case))
+        assertFalse(on.isRemovable(on.classify(cluster(2))))
+    }
+
+    @Test
+    fun `a sponsored shelf of the filtered cluster type stays an ad`() {
+        val presentation = cluster(SHORTS_AND_DRAMAS_CLUSTER, serverLogs = "apps_ads_slot_1")
+        val on = policy(shelfClusters = setOf(SHORTS_AND_DRAMAS_CLUSTER))
+        val case = on.classify(presentation)
+        assertEquals(PresentationClassifier.GENERIC_AD_CLUSTER, case)
+        assertFalse(on.isUserFilter(case))
+    }
+
+    @Test
     fun `a marker inside the cluster payload does not classify the cluster`() {
         val presentation =
             cluster(2, payload = "pre_registration_games".toByteArray(Charsets.US_ASCII))
@@ -208,5 +231,6 @@ class FullRemovalPolicyTest {
     private companion object {
         const val LIVE_OPS_CARD_KIND = 32
         const val ITEM_AD_INFO_BIT = 2
+        const val SHORTS_AND_DRAMAS_CLUSTER = 216
     }
 }

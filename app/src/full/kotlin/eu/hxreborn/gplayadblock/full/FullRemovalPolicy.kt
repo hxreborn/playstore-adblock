@@ -29,8 +29,6 @@ class FullRemovalPolicy internal constructor(
     private val hidePreRegistrationGames: Boolean,
     private val hideSearchPromotions: Boolean,
     private val shelfClusters: Set<Int> = emptySet(),
-    private val shelfCards: Set<Int> = emptySet(),
-    private val shelfTags: List<ByteArray> = emptyList(),
     internal val embeddedFields: EmbeddedEditorialFields =
         EmbeddedEditorialFields(emptyMap(), emptyMap()),
     private val reportFailure: (Exception) -> Unit = { exception ->
@@ -39,7 +37,6 @@ class FullRemovalPolicy internal constructor(
 ) : RemovalPolicy {
     private val contentCases = Collections.synchronizedMap(WeakHashMap<Any, Int>())
     private val clusterSentinels = shelfClusters.mapTo(mutableSetOf()) { SHELF_CLUSTER_BASE - it }
-    private val cardSentinels = shelfCards.mapTo(mutableSetOf()) { SHELF_CARD_BASE - it }
 
     override fun classify(presentation: Any): Int {
         val sponsoredCase = sponsored.classify(presentation)
@@ -50,36 +47,29 @@ class FullRemovalPolicy internal constructor(
         return case
     }
 
-    override val collapsesPaginatedParents: Boolean
-        get() = shelfCards.isNotEmpty() || shelfTags.isNotEmpty()
-
     override fun isRemovable(case: Int): Boolean =
         sponsored.isRemovable(case) ||
             isShelfCase(case) ||
-            case == SHELF_TAG_CASE ||
             case == EDITORIAL_PROMOTION_CARD ||
             case == PRE_REGISTRATION_GAMES_CLUSTER ||
             case == SEARCH_PROMOTION_CLUSTER
 
     override fun isUserFilter(case: Int): Boolean =
         isShelfCase(case) ||
-            case == SHELF_TAG_CASE ||
             case == EDITORIAL_PROMOTION_CARD ||
             case == PRE_REGISTRATION_GAMES_CLUSTER ||
             case == SEARCH_PROMOTION_CLUSTER
 
     override fun caseName(case: Int): String =
         when (case) {
-            SHELF_TAG_CASE -> "shelf:tag"
             EDITORIAL_PROMOTION_CARD -> "card:editorialPromotion"
             PRE_REGISTRATION_GAMES_CLUSTER -> "cluster:preRegistrationGames"
             SEARCH_PROMOTION_CLUSTER -> "cluster:searchPromotion"
             in clusterSentinels -> "shelf:cluster${SHELF_CLUSTER_BASE - case}"
-            in cardSentinels -> "shelf:card${SHELF_CARD_BASE - case}"
             else -> sponsored.caseName(case)
         }
 
-    private fun isShelfCase(case: Int): Boolean = case in clusterSentinels || case in cardSentinels
+    private fun isShelfCase(case: Int): Boolean = case in clusterSentinels
 
     override fun strippedPresentation(
         presentation: Any,
@@ -179,13 +169,11 @@ class FullRemovalPolicy internal constructor(
     private fun contentCase(presentation: Any): Int? =
         when (presentationKindField.getInt(presentation)) {
             PresentationClassifier.CARD_PRESENTATION -> {
-                shelfCardCase(presentation)
-                    ?: if (hideLiveOps) editorialPromotionCase(presentation) else null
+                if (hideLiveOps) editorialPromotionCase(presentation) else null
             }
 
             PresentationClassifier.CLUSTER_PRESENTATION -> {
                 shelfClusterCase(presentation)
-                    ?: shelfTagCase(presentation)
                     ?: if (hidePreRegistrationGames || hideSearchPromotions) {
                         markedClusterCase(presentation)
                     } else {
@@ -198,30 +186,12 @@ class FullRemovalPolicy internal constructor(
             }
         }
 
-    private fun shelfCardCase(presentation: Any): Int? {
-        if (shelfCards.isEmpty()) return null
-        val card = presentationPayloadField.get(presentation)
-        if (card == null || !cardKindField.declaringClass.isInstance(card)) return null
-        val kind = cardKindField.getInt(card)
-        return (SHELF_CARD_BASE - kind).takeIf { kind in shelfCards }
-    }
-
     private fun shelfClusterCase(presentation: Any): Int? {
         if (shelfClusters.isEmpty()) return null
         val cluster = presentationPayloadField.get(presentation)
         if (cluster == null || !clusterCaseField.declaringClass.isInstance(cluster)) return null
         val case = clusterCaseField.getInt(cluster)
         return (SHELF_CLUSTER_BASE - case).takeIf { case in shelfClusters }
-    }
-
-    private fun shelfTagCase(presentation: Any): Int? {
-        if (shelfTags.isEmpty()) return null
-        val cluster = presentationPayloadField.get(presentation)
-        if (cluster == null || !clusterCaseField.declaringClass.isInstance(cluster)) return null
-        val serverLogs = clusterServerLogsField.get(cluster) ?: return null
-        val bytes = byteStringToByteArrayMethod.invoke(serverLogs) as? ByteArray ?: return null
-        val matched = shelfTags.any { bytes.containsSubsequence(it) }
-        return SHELF_TAG_CASE.takeIf { matched }
     }
 
     private fun editorialPromotionCase(presentation: Any): Int? {
@@ -255,8 +225,6 @@ class FullRemovalPolicy internal constructor(
         const val PRE_REGISTRATION_GAMES_CLUSTER = -5
         const val SEARCH_PROMOTION_CLUSTER = -6
         const val SHELF_CLUSTER_BASE = -1000
-        const val SHELF_CARD_BASE = -2000
-        const val SHELF_TAG_CASE = -3000
         const val LIVE_OPS_CARD_KIND = 32
         const val EMBEDDED_LIVE_OPS_FIELD = 2
         val LIVE_OP_DETAILS_MARKER = "apps/liveOpDetails".toByteArray(Charsets.US_ASCII)
@@ -297,14 +265,6 @@ class FullRemovalPolicy internal constructor(
                 shelfClusters =
                     shelves.filterIsInstance<ShelfMatch.Cluster>().mapTo(mutableSetOf()) {
                         it.case
-                    },
-                shelfCards =
-                    shelves.filterIsInstance<ShelfMatch.Card>().mapTo(mutableSetOf()) {
-                        it.kind
-                    },
-                shelfTags =
-                    shelves.filterIsInstance<ShelfMatch.ServerLogTag>().map {
-                        it.tag.toByteArray(Charsets.US_ASCII)
                     },
             )
         }

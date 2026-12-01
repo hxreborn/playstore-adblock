@@ -166,7 +166,7 @@ object StreamCacheFilter {
                 records.mapValues { (_, record) ->
                     RemovableNodes.Parent(
                         record.childKeys,
-                        record.hasContinuation && !classifier.collapsesPaginatedParents,
+                        record.hasContinuation,
                     )
                 }
             var removableKeys = RemovableNodes.select(removableCasesByKey.keys, parentMap)

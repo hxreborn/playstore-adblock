@@ -1,8 +1,8 @@
 [
   {
     "login": "hxreborn",
-    "added": 36089,
-    "removed": 10015,
+    "added": 36399,
+    "removed": 10050,
     "url": "https://github.com/hxreborn",
     "avatar": "avatars/hxreborn.webp",
     "owner": true
@@ -13,6 +13,13 @@
     "removed": 139,
     "url": "https://github.com/Solomag",
     "avatar": "avatars/Solomag.webp"
+  },
+  {
+    "login": "ih8legal",
+    "added": 306,
+    "removed": 31,
+    "url": "https://github.com/ih8legal",
+    "avatar": "avatars/ih8legal.webp"
   },
   {
     "login": "ZnCl2-Juenfy",

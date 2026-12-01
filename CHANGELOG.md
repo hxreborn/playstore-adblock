@@ -1,3 +1,14 @@
+## [2.3.0](https://github.com/hxreborn/playstore-adblock/compare/v2.2.0...v2.3.0) (2026-12-01)
+
+### Features
+
+* **content:** add Hide shorts and dramas filter ([#55](https://github.com/hxreborn/playstore-adblock/issues/55)) ([dbaba27](https://github.com/hxreborn/playstore-adblock/commit/dbaba27a8d35215edae5285bf3f972b68b346003))
+
+
+---
+
+📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
+
 ## [2.2.0](https://github.com/hxreborn/playstore-adblock/compare/v2.1.0...v2.2.0) (2026-11-27)
 
 ### Features

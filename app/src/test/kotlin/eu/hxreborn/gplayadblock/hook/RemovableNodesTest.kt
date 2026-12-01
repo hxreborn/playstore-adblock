@@ -170,4 +170,16 @@ class RemovableNodesTest {
 
         assertEquals(emptySet<String>(), survivors)
     }
+
+    @Test
+    fun `a kept shelf whose children are all ads is not collapsed again`() {
+        val parents = mapOf("shelf" to parent("ad1", "ad2"))
+
+        val kept =
+            RemovableNodes.selectKeeping(setOf("shelf", "ad1", "ad2"), "shelf", parents) {
+                !it.startsWith("ad")
+            }
+
+        assertEquals(setOf("ad1", "ad2"), kept)
+    }
 }

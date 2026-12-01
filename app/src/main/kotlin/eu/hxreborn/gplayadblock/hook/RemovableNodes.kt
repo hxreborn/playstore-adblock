@@ -24,6 +24,17 @@ internal object RemovableNodes {
         return result
     }
 
+    /**
+     * What stays removable once [keep] is spared: [without], then [select] for the rest, but never
+     * [keep] itself, so a shelf whose loaded children are all ads is not collapsed back out.
+     */
+    fun <T> selectKeeping(
+        removable: Set<T>,
+        keep: T,
+        parents: Map<T, Parent<T>>,
+        exempt: (T) -> Boolean = { true },
+    ): Set<T> = select(without(removable, keep, parents, exempt), parents) - keep
+
     /** The first of [candidates] that is not below any removable node, so nothing hides it. */
     fun <T> topmost(
         candidates: List<T>,

@@ -162,14 +162,11 @@ object StreamResponseFilter {
                     )
                 if (keep != null) {
                     removableIds =
-                        RemovableNodes.select(
-                            RemovableNodes.without(
-                                removableCasesById.keys,
-                                keep,
-                                parentMap,
-                                exempt = isUserFilter,
-                            ),
+                        RemovableNodes.selectKeeping(
+                            removableCasesById.keys,
+                            keep,
                             parentMap,
+                            isUserFilter,
                         )
                 }
             }

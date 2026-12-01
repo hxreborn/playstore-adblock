@@ -187,14 +187,11 @@ object StreamCacheFilter {
                     )
                 if (keep != null) {
                     removableKeys =
-                        RemovableNodes.select(
-                            RemovableNodes.without(
-                                removableCasesByKey.keys,
-                                keep,
-                                parentMap,
-                                exempt = isUserFilter,
-                            ),
+                        RemovableNodes.selectKeeping(
+                            removableCasesByKey.keys,
+                            keep,
                             parentMap,
+                            isUserFilter,
                         )
                 }
             }

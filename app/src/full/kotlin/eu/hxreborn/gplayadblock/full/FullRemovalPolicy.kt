@@ -9,6 +9,7 @@ import eu.hxreborn.gplayadblock.hook.ProtoWire.lengthDelimitedField
 import eu.hxreborn.gplayadblock.hook.RemovalPolicy
 import eu.hxreborn.gplayadblock.settings.prefs.FilterSettings
 import eu.hxreborn.gplayadblock.settings.prefs.FilterSwitch
+import eu.hxreborn.gplayadblock.settings.prefs.ShelfMatch
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
@@ -27,6 +28,7 @@ class FullRemovalPolicy internal constructor(
     private val hideLiveOps: Boolean,
     private val hidePreRegistrationGames: Boolean,
     private val hideSearchPromotions: Boolean,
+    private val shelfClusters: Set<Int> = emptySet(),
     internal val embeddedFields: EmbeddedEditorialFields =
         EmbeddedEditorialFields(emptyMap(), emptyMap()),
     private val reportFailure: (Exception) -> Unit = { exception ->
@@ -34,6 +36,7 @@ class FullRemovalPolicy internal constructor(
     },
 ) : RemovalPolicy {
     private val contentCases = Collections.synchronizedMap(WeakHashMap<Any, Int>())
+    private val clusterSentinels = shelfClusters.mapTo(mutableSetOf()) { SHELF_CLUSTER_BASE - it }
 
     override fun classify(presentation: Any): Int {
         val sponsoredCase = sponsored.classify(presentation)
@@ -46,6 +49,13 @@ class FullRemovalPolicy internal constructor(
 
     override fun isRemovable(case: Int): Boolean =
         sponsored.isRemovable(case) ||
+            isShelfCase(case) ||
+            case == EDITORIAL_PROMOTION_CARD ||
+            case == PRE_REGISTRATION_GAMES_CLUSTER ||
+            case == SEARCH_PROMOTION_CLUSTER
+
+    override fun isUserFilter(case: Int): Boolean =
+        isShelfCase(case) ||
             case == EDITORIAL_PROMOTION_CARD ||
             case == PRE_REGISTRATION_GAMES_CLUSTER ||
             case == SEARCH_PROMOTION_CLUSTER
@@ -55,8 +65,11 @@ class FullRemovalPolicy internal constructor(
             EDITORIAL_PROMOTION_CARD -> "card:editorialPromotion"
             PRE_REGISTRATION_GAMES_CLUSTER -> "cluster:preRegistrationGames"
             SEARCH_PROMOTION_CLUSTER -> "cluster:searchPromotion"
+            in clusterSentinels -> "shelf:cluster${SHELF_CLUSTER_BASE - case}"
             else -> sponsored.caseName(case)
         }
+
+    private fun isShelfCase(case: Int): Boolean = case in clusterSentinels
 
     override fun strippedPresentation(
         presentation: Any,
@@ -160,17 +173,26 @@ class FullRemovalPolicy internal constructor(
             }
 
             PresentationClassifier.CLUSTER_PRESENTATION -> {
-                if (hidePreRegistrationGames || hideSearchPromotions) {
-                    markedClusterCase(presentation)
-                } else {
-                    null
-                }
+                shelfClusterCase(presentation)
+                    ?: if (hidePreRegistrationGames || hideSearchPromotions) {
+                        markedClusterCase(presentation)
+                    } else {
+                        null
+                    }
             }
 
             else -> {
                 null
             }
         }
+
+    private fun shelfClusterCase(presentation: Any): Int? {
+        if (shelfClusters.isEmpty()) return null
+        val cluster = presentationPayloadField.get(presentation)
+        if (cluster == null || !clusterCaseField.declaringClass.isInstance(cluster)) return null
+        val case = clusterCaseField.getInt(cluster)
+        return (SHELF_CLUSTER_BASE - case).takeIf { case in shelfClusters }
+    }
 
     private fun editorialPromotionCase(presentation: Any): Int? {
         val card = presentationPayloadField.get(presentation)
@@ -202,6 +224,7 @@ class FullRemovalPolicy internal constructor(
         const val EDITORIAL_PROMOTION_CARD = -4
         const val PRE_REGISTRATION_GAMES_CLUSTER = -5
         const val SEARCH_PROMOTION_CLUSTER = -6
+        const val SHELF_CLUSTER_BASE = -1000
         const val LIVE_OPS_CARD_KIND = 32
         const val EMBEDDED_LIVE_OPS_FIELD = 2
         val LIVE_OP_DETAILS_MARKER = "apps/liveOpDetails".toByteArray(Charsets.US_ASCII)
@@ -214,8 +237,9 @@ class FullRemovalPolicy internal constructor(
             classLoader: ClassLoader,
             targets: ResolvedTargets.Resolved,
             settings: FilterSettings,
-        ): FullRemovalPolicy =
-            FullRemovalPolicy(
+        ): FullRemovalPolicy {
+            val shelves = settings.enabled.mapNotNull { it.shelf }
+            return FullRemovalPolicy(
                 sponsored = sponsored,
                 presentationKindField = targets.presentationKindField.resolve(classLoader),
                 presentationPayloadField = targets.presentationPayloadField.resolve(classLoader),
@@ -238,6 +262,11 @@ class FullRemovalPolicy internal constructor(
                 hideLiveOps = settings.isOn(FilterSwitch.HIDE_LIVE_OPS),
                 hidePreRegistrationGames = settings.isOn(FilterSwitch.HIDE_PRE_REGISTRATION_GAMES),
                 hideSearchPromotions = settings.isOn(FilterSwitch.HIDE_SEARCH_PROMOTIONS),
+                shelfClusters =
+                    shelves.filterIsInstance<ShelfMatch.Cluster>().mapTo(mutableSetOf()) {
+                        it.case
+                    },
             )
+        }
     }
 }

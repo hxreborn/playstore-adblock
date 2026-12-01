@@ -162,13 +162,39 @@ object StreamCacheFilter {
             if (removableCasesByKey.isEmpty() && presentationRewrites.isEmpty()) return null
 
             val rootRecord = record(root, keyFor)
-            val removableKeys =
-                RemovableNodes.select(
-                    removableCasesByKey.keys,
-                    records.mapValues { (_, record) ->
-                        RemovableNodes.Parent(record.childKeys, record.hasContinuation)
-                    },
-                )
+            val parentMap =
+                records.mapValues { (_, record) ->
+                    RemovableNodes.Parent(
+                        record.childKeys,
+                        record.hasContinuation,
+                    )
+                }
+            var removableKeys = RemovableNodes.select(removableCasesByKey.keys, parentMap)
+            if (rootList.isNotEmpty() &&
+                rootList.all { child -> child != null && keyFor(child) in removableKeys }
+            ) {
+                // An empty first page makes the Apps tab show "No results found" instead of
+                // fetching more, so one shelf the person filtered stays.
+                val isUserFilter = { key: String ->
+                    classifier.isUserFilter(removableCasesByKey[key] ?: 0)
+                }
+                val rootKeys = rootList.mapNotNull { child -> child?.let(keyFor) }.toSet()
+                val keep =
+                    RemovableNodes.topmost(
+                        removableCasesByKey.keys.filter { it in rootKeys && isUserFilter(it) },
+                        removableCasesByKey.keys,
+                        parentMap,
+                    )
+                if (keep != null) {
+                    removableKeys =
+                        RemovableNodes.selectKeeping(
+                            removableCasesByKey.keys,
+                            keep,
+                            parentMap,
+                            isUserFilter,
+                        )
+                }
+            }
 
             val filteredRootChildren =
                 rootList.filterNot { child ->

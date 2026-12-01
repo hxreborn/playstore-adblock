@@ -127,4 +127,59 @@ class RemovableNodesTest {
 
         assertEquals(emptySet<String>(), removable)
     }
+
+    @Test
+    fun `keeping one shelf spares it and its cards and no ancestor collapses`() {
+        val parents =
+            mapOf(
+                "page" to parent("a", "b"),
+                "a" to parent("a1", "a2"),
+            )
+        val removable = setOf("a", "a1", "a2", "b")
+
+        val kept = RemovableNodes.without(removable, "a", parents)
+
+        assertEquals(setOf("b"), kept)
+        assertEquals(setOf("b"), RemovableNodes.select(kept, parents))
+    }
+
+    @Test
+    fun `an ad below the kept shelf stays removable`() {
+        val parents = mapOf("shelf" to parent("card", "ad"))
+
+        val kept =
+            RemovableNodes.without(setOf("shelf", "card", "ad"), "shelf", parents) { it != "ad" }
+
+        assertEquals(setOf("ad"), kept)
+    }
+
+    @Test
+    fun `the node kept is never below another removable node`() {
+        val parents = mapOf("shelf" to parent("card"))
+
+        val keep = RemovableNodes.topmost(listOf("card", "shelf"), setOf("shelf", "card"), parents)
+
+        assertEquals("shelf", keep)
+    }
+
+    @Test
+    fun `a removable shelf with a child that is not removable leaves nothing on the page`() {
+        val parents = mapOf("shelf" to parent("card"))
+
+        val survivors = RemovableNodes.survivors(listOf("shelf", "card"), setOf("shelf"), parents)
+
+        assertEquals(emptySet<String>(), survivors)
+    }
+
+    @Test
+    fun `a kept shelf whose children are all ads is not collapsed again`() {
+        val parents = mapOf("shelf" to parent("ad1", "ad2"))
+
+        val kept =
+            RemovableNodes.selectKeeping(setOf("shelf", "ad1", "ad2"), "shelf", parents) {
+                !it.startsWith("ad")
+            }
+
+        assertEquals(setOf("ad1", "ad2"), kept)
+    }
 }

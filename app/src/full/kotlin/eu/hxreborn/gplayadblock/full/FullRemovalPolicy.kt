@@ -61,6 +61,8 @@ class FullRemovalPolicy internal constructor(
             case == PRE_REGISTRATION_GAMES_CLUSTER ||
             case == SEARCH_PROMOTION_CLUSTER
 
+    override fun isShelfCard(case: Int): Boolean = case in cardSentinels
+
     override fun isUserFilter(case: Int): Boolean =
         isShelfCase(case) ||
             case == SHELF_TAG_CASE ||

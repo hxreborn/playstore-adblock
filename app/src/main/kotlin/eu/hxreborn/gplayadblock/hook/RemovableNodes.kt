@@ -45,6 +45,15 @@ internal object RemovableNodes {
         return candidates.firstOrNull { it !in hidden }
     }
 
+    /** The ids that hold at least one of [children], so a matched card takes its shelf with it. */
+    fun <T> parentsOf(
+        children: Set<T>,
+        parents: Map<T, Parent<T>>,
+    ): Set<T> =
+        parents
+            .filterValues { parent -> parent.childIds.any(children::contains) }
+            .keys
+
     /** The ids of [all] that stay on the page: not removable and not below a removable node. */
     fun <T> survivors(
         all: Collection<T>,

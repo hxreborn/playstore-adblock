@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -72,6 +73,8 @@ fun CategoryScreen(
     var showMinimumRatingsDialog by rememberSaveable { mutableStateOf(false) }
     val filters =
         remember(category, searchSortAvailable) { category.visibleSwitches(searchSortAvailable) }
+    val (shelfFilters, generalFilters) =
+        remember(filters) { filters.partition { it.shelf != null } }
     val showSearchSortOptions =
         category == FilterCategory.CONTENT &&
             searchSortAvailable &&
@@ -86,20 +89,16 @@ fun CategoryScreen(
         ) {
             RowGroup(
                 rows =
-                    filters.map { filter ->
-                        { shape ->
-                            SwitchRow(
-                                shape = shape,
-                                icon = filter.icon,
-                                title = stringResource(filter.titleRes),
-                                summary = stringResource(filter.summaryRes),
-                                checked = settings.isOn(filter),
-                                onCheckedChange = { onFilterChange(filter, it) },
-                            )
-                        }
-                    },
+                    generalFilters.map { filter -> switchRow(filter, settings, onFilterChange) },
                 modifier = Modifier.padding(top = Tokens.ScreenMargin),
             )
+            if (shelfFilters.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.section_apps_page))
+                RowGroup(
+                    rows =
+                        shelfFilters.map { filter -> switchRow(filter, settings, onFilterChange) },
+                )
+            }
             if (showSearchSortOptions) {
                 SectionHeader(stringResource(R.string.section_search_sorting))
                 RowGroup(
@@ -195,6 +194,22 @@ fun CategoryScreen(
         )
     }
 }
+
+private fun switchRow(
+    filter: FilterSwitch,
+    settings: FilterSettings,
+    onFilterChange: (FilterSwitch, Boolean) -> Unit,
+): @Composable (Shape) -> Unit =
+    { shape ->
+        SwitchRow(
+            shape = shape,
+            icon = filter.icon,
+            title = stringResource(filter.titleRes),
+            summary = stringResource(filter.summaryRes),
+            checked = settings.isOn(filter),
+            onCheckedChange = { onFilterChange(filter, it) },
+        )
+    }
 
 @Composable
 private fun <T : Enum<T>> ChoiceDialog(

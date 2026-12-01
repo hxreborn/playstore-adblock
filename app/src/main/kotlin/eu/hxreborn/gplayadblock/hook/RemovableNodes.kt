@@ -6,6 +6,67 @@ internal object RemovableNodes {
         val paginated: Boolean,
     )
 
+    /**
+     * [removable] without [keep] and the nodes below it that [exempt] spares, so one shelf stays
+     * on the page. Anything below [keep] that [exempt] rejects, such as an ad, stays removable.
+     */
+    fun <T> without(
+        removable: Set<T>,
+        keep: T,
+        parents: Map<T, Parent<T>>,
+        exempt: (T) -> Boolean = { true },
+    ): Set<T> {
+        val result = HashSet(removable)
+        result.remove(keep)
+        for (id in descendants(listOf(keep), parents)) {
+            if (exempt(id)) result.remove(id)
+        }
+        return result
+    }
+
+    /**
+     * What stays removable once [keep] is spared: [without], then [select] for the rest, but never
+     * [keep] itself, so a shelf whose loaded children are all ads is not collapsed back out.
+     */
+    fun <T> selectKeeping(
+        removable: Set<T>,
+        keep: T,
+        parents: Map<T, Parent<T>>,
+        exempt: (T) -> Boolean = { true },
+    ): Set<T> = select(without(removable, keep, parents, exempt), parents) - keep
+
+    /** The first of [candidates] that is not below any removable node, so nothing hides it. */
+    fun <T> topmost(
+        candidates: List<T>,
+        removable: Set<T>,
+        parents: Map<T, Parent<T>>,
+    ): T? {
+        val hidden = descendants(removable, parents)
+        return candidates.firstOrNull { it !in hidden }
+    }
+
+    /** The ids of [all] that stay on the page: not removable and not below a removable node. */
+    fun <T> survivors(
+        all: Collection<T>,
+        removable: Set<T>,
+        parents: Map<T, Parent<T>>,
+    ): Set<T> = all.toSet() - removable - descendants(removable, parents)
+
+    private fun <T> descendants(
+        roots: Collection<T>,
+        parents: Map<T, Parent<T>>,
+    ): Set<T> {
+        val seen = HashSet<T>()
+        val pending = ArrayDeque<T>()
+        roots.forEach { root -> parents[root]?.childIds?.let(pending::addAll) }
+        while (pending.isNotEmpty()) {
+            val id = pending.removeLast()
+            if (!seen.add(id)) continue
+            parents[id]?.childIds?.let(pending::addAll)
+        }
+        return seen
+    }
+
     fun <T> select(
         removableIds: Set<T>,
         parents: Map<T, Parent<T>>,

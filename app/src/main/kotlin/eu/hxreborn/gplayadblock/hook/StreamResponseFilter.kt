@@ -139,7 +139,37 @@ object StreamResponseFilter {
                     decodeRoot(wrapper)?.let { decoded -> decodedRoots[wrapper] = decoded }
                 }
 
-            val removableIds = RemovableNodes.select(removableCasesById.keys, parents(decodedNodes))
+            val parentMap = parents(decodedNodes)
+            var removableIds = RemovableNodes.select(removableCasesById.keys, parentMap)
+            val rootChildIds =
+                decodedRoots.values.flatMap { decoded ->
+                    val children = rootChildrenField.get(decoded)
+                    (children?.let { childIdsField.get(it) } as? List<*>).orEmpty().filterNotNull()
+                }
+            val isUserFilter = { id: Any -> classifier.isUserFilter(removableCasesById[id] ?: 0) }
+            if (rootChildIds.isNotEmpty() &&
+                RemovableNodes.survivors(rootChildIds, removableIds, parentMap).isEmpty()
+            ) {
+                // A page with no root child left makes the Apps tab say "No results found" and
+                // never load more, so one root shelf the person filtered stays. It has to be a
+                // root child, or transformRoot would still drop it through an ancestor.
+                val rootChildSet = rootChildIds.toSet()
+                val keep =
+                    RemovableNodes.topmost(
+                        removableCasesById.keys.filter { isUserFilter(it) && it in rootChildSet },
+                        removableCasesById.keys,
+                        parentMap,
+                    )
+                if (keep != null) {
+                    removableIds =
+                        RemovableNodes.selectKeeping(
+                            removableCasesById.keys,
+                            keep,
+                            parentMap,
+                            isUserFilter,
+                        )
+                }
+            }
             val replacement =
                 editor.copy(response) { mutableResponse ->
                     for ((field, originalList) in lists) {
@@ -217,7 +247,8 @@ object StreamResponseFilter {
                         id,
                         RemovableNodes.Parent(
                             childIds = childIds.filterNotNull(),
-                            paginated = paginated(children),
+                            paginated =
+                                paginated(children),
                         ),
                     )
                 }

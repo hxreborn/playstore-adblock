@@ -141,16 +141,22 @@ object StreamResponseFilter {
 
             val parentMap = parents(decodedNodes)
             var removableIds = RemovableNodes.select(removableCasesById.keys, parentMap)
-            val nodeIds = decodedNodes.keys.mapNotNull { nodeIdField.get(it) }
+            val rootChildIds =
+                decodedRoots.values.flatMap { decoded ->
+                    val children = rootChildrenField.get(decoded)
+                    (children?.let { childIdsField.get(it) } as? List<*>).orEmpty().filterNotNull()
+                }
             val isUserFilter = { id: Any -> classifier.isUserFilter(removableCasesById[id] ?: 0) }
-            if (nodeIds.isNotEmpty() &&
-                RemovableNodes.survivors(nodeIds, removableIds, parentMap).isEmpty()
+            if (rootChildIds.isNotEmpty() &&
+                RemovableNodes.survivors(rootChildIds, removableIds, parentMap).isEmpty()
             ) {
-                // A page with nothing left makes the Apps tab say "No results found" and never
-                // load more, so one shelf the person filtered stays.
+                // A page with no root child left makes the Apps tab say "No results found" and
+                // never load more, so one root shelf the person filtered stays. It has to be a
+                // root child, or transformRoot would still drop it through an ancestor.
+                val rootChildSet = rootChildIds.toSet()
                 val keep =
                     RemovableNodes.topmost(
-                        removableCasesById.keys.filter(isUserFilter),
+                        removableCasesById.keys.filter { isUserFilter(it) && it in rootChildSet },
                         removableCasesById.keys,
                         parentMap,
                     )

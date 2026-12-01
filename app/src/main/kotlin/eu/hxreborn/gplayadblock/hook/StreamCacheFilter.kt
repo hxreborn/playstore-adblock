@@ -178,9 +178,10 @@ object StreamCacheFilter {
                 val isUserFilter = { key: String ->
                     classifier.isUserFilter(removableCasesByKey[key] ?: 0)
                 }
+                val rootKeys = rootList.mapNotNull { child -> child?.let(keyFor) }.toSet()
                 val keep =
                     RemovableNodes.topmost(
-                        removableCasesByKey.keys.filter(isUserFilter),
+                        removableCasesByKey.keys.filter { it in rootKeys && isUserFilter(it) },
                         removableCasesByKey.keys,
                         parentMap,
                     )

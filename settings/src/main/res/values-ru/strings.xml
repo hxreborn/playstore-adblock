@@ -42,7 +42,7 @@
     <string name="minimal_search_home">Минимальный экран поиска</string>
     <string name="block_store_self_updates">Блокировать самообновление Play Market</string>
     <string name="section_start_screen">Стартовый экран</string>
-    <string name="section_apps_page">Страница «Приложения»</string>
+    <string name="section_apps_page">Приложения</string>
     <string name="section_search_sorting">Сортировка поиска</string>
     <string name="start_tab_unchanged">Не менять выбор Play Market</string>
     <string name="start_tab_games">Игры</string>

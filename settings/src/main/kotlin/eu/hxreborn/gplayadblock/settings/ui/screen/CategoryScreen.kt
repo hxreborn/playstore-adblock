@@ -92,6 +92,13 @@ fun CategoryScreen(
                     generalFilters.map { filter -> switchRow(filter, settings, onFilterChange) },
                 modifier = Modifier.padding(top = Tokens.ScreenMargin),
             )
+            if (shelfFilters.isNotEmpty()) {
+                SectionHeader(stringResource(R.string.section_apps_page))
+                RowGroup(
+                    rows =
+                        shelfFilters.map { filter -> switchRow(filter, settings, onFilterChange) },
+                )
+            }
             if (showSearchSortOptions) {
                 SectionHeader(stringResource(R.string.section_search_sorting))
                 RowGroup(
@@ -116,13 +123,6 @@ fun CategoryScreen(
                             horizontal = Tokens.RowPadding + 4.dp,
                             vertical = 12.dp,
                         ),
-                )
-            }
-            if (shelfFilters.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.section_apps_page))
-                RowGroup(
-                    rows =
-                        shelfFilters.map { filter -> switchRow(filter, settings, onFilterChange) },
                 )
             }
             if (category == FilterCategory.NAVIGATION) {

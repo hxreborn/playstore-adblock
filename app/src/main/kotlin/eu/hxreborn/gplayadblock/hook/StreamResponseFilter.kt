@@ -248,7 +248,7 @@ object StreamResponseFilter {
                         RemovableNodes.Parent(
                             childIds = childIds.filterNotNull(),
                             paginated =
-                                paginated(children),
+                                paginated(children) && !classifier.collapsesPaginatedParents,
                         ),
                     )
                 }

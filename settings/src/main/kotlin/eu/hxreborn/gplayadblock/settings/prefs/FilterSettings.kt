@@ -33,6 +33,16 @@ sealed interface ShelfMatch {
     data class Cluster(
         val case: Int,
     ) : ShelfMatch
+
+    /** Any shelf holding cards of the given kind. */
+    data class Card(
+        val kind: Int,
+    ) : ShelfMatch
+
+    /** A shelf whose server log tag contains [tag]. */
+    data class ServerLogTag(
+        val tag: String,
+    ) : ShelfMatch
 }
 
 enum class FilterSwitch(

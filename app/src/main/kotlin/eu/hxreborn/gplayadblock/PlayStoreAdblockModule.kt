@@ -43,16 +43,12 @@ class PlayStoreAdblockModule : XposedModule() {
         ) {
             return
         }
-        try {
-            val attach = Application::class.java.getDeclaredMethod("attach", Context::class.java)
-            attach.isAccessible = true
-            val interceptor = BootstrapInterceptor(this, param.classLoader)
-            hook(attach)
-                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-                .intercept { chain -> interceptor.intercept(chain) }
-        } catch (exception: Exception) {
-            Logger.error("bootstrap hook installation failed", exception)
-        }
+        val attach = Application::class.java.getDeclaredMethod("attach", Context::class.java)
+        attach.isAccessible = true
+        val interceptor = BootstrapInterceptor(this, param.classLoader)
+        hook(attach)
+            .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+            .intercept { chain -> interceptor.intercept(chain) }
     }
 
     private class BootstrapInterceptor(

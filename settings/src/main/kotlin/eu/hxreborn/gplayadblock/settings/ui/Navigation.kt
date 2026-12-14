@@ -129,18 +129,25 @@ private class ScreenTransitions(
 @Composable
 private fun rememberScreenTransitions(): ScreenTransitions {
     if (isReducedMotion()) {
-        val instant = EnterTransition.None togetherWith ExitTransition.None
-        return ScreenTransitions(instant, instant)
+        return remember {
+            val instant = EnterTransition.None togetherWith ExitTransition.None
+            ScreenTransitions(instant, instant)
+        }
     }
     val slide = with(LocalDensity.current) { ScreenSlide.roundToPx() }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-    fun slideBy(sign: Int) =
-        (slideInHorizontally(spatial) { sign * direction * slide } + fadeIn(effects)) togetherWith
-            (slideOutHorizontally(spatial) { -sign * direction * slide } + fadeOut(effects))
-    return ScreenTransitions(forward = slideBy(1), back = slideBy(-1))
+    return remember(slide, direction, spatial, effects) {
+        fun slideBy(sign: Int): ContentTransform {
+            val enter = slideInHorizontally(spatial) { sign * direction * slide } + fadeIn(effects)
+            val exit =
+                slideOutHorizontally(spatial) { -sign * direction * slide } + fadeOut(effects)
+            return enter togetherWith exit
+        }
+        ScreenTransitions(forward = slideBy(1), back = slideBy(-1))
+    }
 }
 
 @Composable

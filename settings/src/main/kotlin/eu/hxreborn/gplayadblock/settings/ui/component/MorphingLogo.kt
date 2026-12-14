@@ -53,6 +53,17 @@ private val LogoPolygons =
         MaterialShapes.Clover8Leaf,
     )
 
+private val LogoMorphs by lazy {
+    LogoPolygons.indices.map {
+        Morph(
+            LogoPolygons[it].normalized(),
+            LogoPolygons[(it + 1) % LogoPolygons.size].normalized(),
+        )
+    }
+}
+
+private val LogoScale by lazy { rotationSafeScale(LogoPolygons) }
+
 @Stable
 class LogoPulse(
     private val scope: CoroutineScope,
@@ -84,16 +95,6 @@ fun MorphingLogo(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val reducedMotion = isReducedMotion()
-    val morphs =
-        remember {
-            LogoPolygons.indices.map {
-                Morph(
-                    LogoPolygons[it].normalized(),
-                    LogoPolygons[(it + 1) % LogoPolygons.size].normalized(),
-                )
-            }
-        }
-    val scaleFactor = remember { rotationSafeScale(LogoPolygons) }
     val path = remember { Path() }
     val scaleMatrix = remember { Matrix() }
     val spinMatrix = remember { Matrix() }
@@ -131,13 +132,13 @@ fun MorphingLogo(
                 onDrawWithContent {
                     val progress = cycle.value + pulse.morph.value
                     val whole = floor(progress)
-                    val index = Math.floorMod(whole.toInt(), morphs.size)
+                    val index = Math.floorMod(whole.toInt(), LogoMorphs.size)
                     val segment = ((progress - whole) / MORPH_SHARE).coerceIn(0f, 1f)
                     val shape =
                         fitted(
-                            morphs[index].toPath(easing.transform(segment), path),
+                            LogoMorphs[index].toPath(easing.transform(segment), path),
                             size,
-                            scaleFactor,
+                            LogoScale,
                             scaleMatrix,
                         )
                     spinMatrix.reset()

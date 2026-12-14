@@ -1,3 +1,25 @@
+## [2.4.0](https://github.com/hxreborn/playstore-adblock/compare/v2.3.0...v2.4.0) (2026-12-14)
+
+### Features
+
+* **content:** add Hide device deals filter ([5c9a810](https://github.com/hxreborn/playstore-adblock/commit/5c9a810adb86de1c983882443ea68f8a953ec53e)), closes [#59](https://github.com/hxreborn/playstore-adblock/issues/59)
+* **ui:** add Simplified Chinese to Full settings ([cf63f18](https://github.com/hxreborn/playstore-adblock/commit/cf63f18a1dd38e2d9445abb05cc5c922cb44b7fd)), closes [#53](https://github.com/hxreborn/playstore-adblock/issues/53)
+
+### Performance Improvements
+
+* **ui:** build logo animation shapes once ([da84599](https://github.com/hxreborn/playstore-adblock/commit/da84599cafa5aacfdd46c059ba736dbd6628332b))
+* **ui:** reuse apply sheet content when nothing changed ([2f8bef6](https://github.com/hxreborn/playstore-adblock/commit/2f8bef6fab41e006e4b13159c8de32d538253e7c))
+* **ui:** reuse screen transitions across settings updates ([fc8624e](https://github.com/hxreborn/playstore-adblock/commit/fc8624ec37b6f2131d8c07da0c66d6d48af9eb47))
+
+### Refactor
+
+* **hook:** remove the log-only catch around the bootstrap hook ([a2ee12c](https://github.com/hxreborn/playstore-adblock/commit/a2ee12cd8edddf9aa2fc3f116c874ab9fe46b9da))
+
+
+---
+
+📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
+
 ## [2.3.0](https://github.com/hxreborn/playstore-adblock/compare/v2.2.0...v2.3.0) (2026-12-01)
 
 ### Features

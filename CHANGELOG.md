@@ -3,7 +3,6 @@
 ### Features
 
 * **content:** add Hide device deals filter ([5c9a810](https://github.com/hxreborn/playstore-adblock/commit/5c9a810adb86de1c983882443ea68f8a953ec53e)), closes [#59](https://github.com/hxreborn/playstore-adblock/issues/59)
-* **ui:** add Simplified Chinese to Full settings ([cf63f18](https://github.com/hxreborn/playstore-adblock/commit/cf63f18a1dd38e2d9445abb05cc5c922cb44b7fd)), closes [#53](https://github.com/hxreborn/playstore-adblock/issues/53)
 
 ### Performance Improvements
 

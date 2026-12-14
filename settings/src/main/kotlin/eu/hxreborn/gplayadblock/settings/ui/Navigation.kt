@@ -183,8 +183,13 @@ private fun SettingsNavigation(
     ApplyHaptics(state.phase)
     val activity = LocalActivity.current
     val transitions = rememberScreenTransitions()
+    val canApply = state.framework != null
+    val sheetContent =
+        remember(state.phase, state.pendingChanges, canApply) {
+            applySheetContent(state.phase, state.pendingChanges, canApply)
+        }
     ApplySheetScaffold(
-        content = applySheetContent(state),
+        content = sheetContent,
         onApply = viewModel::apply,
         onOpenPlayStoreInfo = {
             activity?.startActivity(
@@ -256,21 +261,22 @@ private fun SettingsNavigation(
     }
 }
 
-private fun applySheetContent(state: SettingsUiState.Ready): ApplySheetContent? =
+private fun applySheetContent(
+    phase: ApplyPhase,
+    pendingChanges: List<PendingChange>,
+    canApply: Boolean,
+): ApplySheetContent? =
     when {
-        state.phase.isRunning -> {
+        phase.isRunning -> {
             null
         }
 
-        state.phase is ApplyPhase.Failed -> {
-            ApplySheetContent.Failure(state.phase.reason)
+        phase is ApplyPhase.Failed -> {
+            ApplySheetContent.Failure(phase.reason)
         }
 
-        state.pendingCount > 0 -> {
-            ApplySheetContent.Pending(
-                canApply = state.framework != null,
-                changes = state.pendingChanges,
-            )
+        pendingChanges.isNotEmpty() -> {
+            ApplySheetContent.Pending(canApply = canApply, changes = pendingChanges)
         }
 
         else -> {

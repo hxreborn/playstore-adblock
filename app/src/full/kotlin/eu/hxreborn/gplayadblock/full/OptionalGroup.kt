@@ -30,6 +30,7 @@ enum class OptionalGroup(
                         FilterSwitch.HIDE_PRE_REGISTRATION_GAMES,
                         FilterSwitch.HIDE_SEARCH_PROMOTIONS,
                         FilterSwitch.HIDE_SHORTS_AND_DRAMAS,
+                        FilterSwitch.HIDE_DEVICE_DEALS,
                         -> {
                             return@forEach
                         }

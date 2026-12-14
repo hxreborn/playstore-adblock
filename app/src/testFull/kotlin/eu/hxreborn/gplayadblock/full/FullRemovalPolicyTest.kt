@@ -40,6 +40,7 @@ class FullRemovalPolicyTest {
         hidePreRegistrationGames: Boolean = false,
         hideSearchPromotions: Boolean = false,
         shelfClusters: Set<Int> = emptySet(),
+        shelfMarkers: Set<String> = emptySet(),
     ) = FullRemovalPolicy(
         sponsored = sponsored,
         presentationKindField = field<Presentation>("kind"),
@@ -54,6 +55,7 @@ class FullRemovalPolicyTest {
         hidePreRegistrationGames = hidePreRegistrationGames,
         hideSearchPromotions = hideSearchPromotions,
         shelfClusters = shelfClusters,
+        shelfMarkers = shelfMarkers,
     )
 
     private val everyFilterOn =
@@ -185,6 +187,72 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `a device deals shelf is removed only when its filter is on`() {
+        val presentation = cluster(MULTI_CONTENT_CLUSTER, serverLogs = DEVICE_DEALS_MARKER)
+        assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+        val on = policy(shelfMarkers = setOf(DEVICE_DEALS_MARKER))
+        val case = on.classify(presentation)
+        assertTrue(on.isRemovable(case))
+        assertTrue(on.isUserFilter(case))
+        assertEquals("shelf:log:$DEVICE_DEALS_MARKER", on.caseName(case))
+    }
+
+    @Test
+    fun `a device deals filter leaves other shelves of the same cluster type`() {
+        val on = policy(shelfMarkers = setOf(DEVICE_DEALS_MARKER))
+        val others =
+            listOf(
+                cluster(MULTI_CONTENT_CLUSTER, serverLogs = "COMIC_PRE_READ_WEBTOON"),
+                cluster(MULTI_CONTENT_CLUSTER),
+                cluster(247, serverLogs = "hardware_shop_all_devices_cluster"),
+                cluster(62, serverLogs = "shop_destination_footer_terms_and_conditions"),
+            )
+        for (presentation in others) {
+            assertFalse(on.isRemovable(on.classify(presentation)))
+        }
+    }
+
+    @Test
+    fun `a device deals marker inside the cluster payload does not classify the cluster`() {
+        val on = policy(shelfMarkers = setOf(DEVICE_DEALS_MARKER))
+        val presentation =
+            cluster(
+                MULTI_CONTENT_CLUSTER,
+                payload = DEVICE_DEALS_MARKER.toByteArray(Charsets.US_ASCII),
+            )
+        assertFalse(on.isRemovable(on.classify(presentation)))
+    }
+
+    @Test
+    fun `a sponsored shelf carrying the device deals marker stays an ad`() {
+        val on = policy(shelfMarkers = setOf(DEVICE_DEALS_MARKER))
+        val case =
+            on.classify(cluster(MULTI_CONTENT_CLUSTER, "${DEVICE_DEALS_MARKER}_ads_slot_1"))
+        assertEquals(PresentationClassifier.GENERIC_AD_CLUSTER, case)
+        assertFalse(on.isUserFilter(case))
+    }
+
+    @Test
+    fun `a marker shelf sentinel never collides with a cluster shelf sentinel`() {
+        val both =
+            policy(
+                shelfClusters = setOf(SHORTS_AND_DRAMAS_CLUSTER, MULTI_CONTENT_CLUSTER),
+                shelfMarkers = setOf(DEVICE_DEALS_MARKER, "other_marker"),
+            )
+        val clusterCases =
+            listOf(SHORTS_AND_DRAMAS_CLUSTER, MULTI_CONTENT_CLUSTER).map { case ->
+                both.classify(cluster(case))
+            }
+        val markerCases =
+            listOf(DEVICE_DEALS_MARKER, "other_marker").map { marker ->
+                both.classify(cluster(2, serverLogs = marker))
+            }
+        assertEquals(4, (clusterCases + markerCases).toSet().size)
+        assertTrue(markerCases.all { both.isUserFilter(it) })
+        assertEquals("shelf:cluster216", both.caseName(clusterCases.first()))
+    }
+
+    @Test
     fun `a marker inside the cluster payload does not classify the cluster`() {
         val presentation =
             cluster(2, payload = "pre_registration_games".toByteArray(Charsets.US_ASCII))
@@ -232,5 +300,7 @@ class FullRemovalPolicyTest {
         const val LIVE_OPS_CARD_KIND = 32
         const val ITEM_AD_INFO_BIT = 2
         const val SHORTS_AND_DRAMAS_CLUSTER = 216
+        const val MULTI_CONTENT_CLUSTER = 111
+        const val DEVICE_DEALS_MARKER = "hardware_shop_deals_cluster"
     }
 }

@@ -29,6 +29,7 @@ class FullRemovalPolicy internal constructor(
     private val hidePreRegistrationGames: Boolean,
     private val hideSearchPromotions: Boolean,
     private val shelfClusters: Set<Int> = emptySet(),
+    shelfMarkers: Set<String> = emptySet(),
     internal val embeddedFields: EmbeddedEditorialFields =
         EmbeddedEditorialFields(emptyMap(), emptyMap()),
     private val reportFailure: (Exception) -> Unit = { exception ->
@@ -37,6 +38,11 @@ class FullRemovalPolicy internal constructor(
 ) : RemovalPolicy {
     private val contentCases = Collections.synchronizedMap(WeakHashMap<Any, Int>())
     private val clusterSentinels = shelfClusters.mapTo(mutableSetOf()) { SHELF_CLUSTER_BASE - it }
+    private val markerShelves =
+        shelfMarkers.sorted().mapIndexed { index, marker ->
+            MarkerShelf(SHELF_MARKER_BASE - index, marker, marker.toByteArray(Charsets.US_ASCII))
+        }
+    private val markerSentinels = markerShelves.associateBy { it.sentinel }
 
     override fun classify(presentation: Any): Int {
         val sponsoredCase = sponsored.classify(presentation)
@@ -66,10 +72,12 @@ class FullRemovalPolicy internal constructor(
             PRE_REGISTRATION_GAMES_CLUSTER -> "cluster:preRegistrationGames"
             SEARCH_PROMOTION_CLUSTER -> "cluster:searchPromotion"
             in clusterSentinels -> "shelf:cluster${SHELF_CLUSTER_BASE - case}"
+            in markerSentinels -> "shelf:log:${markerSentinels.getValue(case).marker}"
             else -> sponsored.caseName(case)
         }
 
-    private fun isShelfCase(case: Int): Boolean = case in clusterSentinels
+    private fun isShelfCase(case: Int): Boolean =
+        case in clusterSentinels || case in markerSentinels
 
     override fun strippedPresentation(
         presentation: Any,
@@ -174,7 +182,10 @@ class FullRemovalPolicy internal constructor(
 
             PresentationClassifier.CLUSTER_PRESENTATION -> {
                 shelfClusterCase(presentation)
-                    ?: if (hidePreRegistrationGames || hideSearchPromotions) {
+                    ?: if (hidePreRegistrationGames ||
+                        hideSearchPromotions ||
+                        markerShelves.isNotEmpty()
+                    ) {
                         markedClusterCase(presentation)
                     } else {
                         null
@@ -215,16 +226,23 @@ class FullRemovalPolicy internal constructor(
             }
 
             else -> {
-                null
+                markerShelves.firstOrNull { bytes.containsSubsequence(it.bytes) }?.sentinel
             }
         }
     }
+
+    private class MarkerShelf(
+        val sentinel: Int,
+        val marker: String,
+        val bytes: ByteArray,
+    )
 
     companion object {
         const val EDITORIAL_PROMOTION_CARD = -4
         const val PRE_REGISTRATION_GAMES_CLUSTER = -5
         const val SEARCH_PROMOTION_CLUSTER = -6
         const val SHELF_CLUSTER_BASE = -1000
+        const val SHELF_MARKER_BASE = -1_000_000
         const val LIVE_OPS_CARD_KIND = 32
         const val EMBEDDED_LIVE_OPS_FIELD = 2
         val LIVE_OP_DETAILS_MARKER = "apps/liveOpDetails".toByteArray(Charsets.US_ASCII)
@@ -265,6 +283,10 @@ class FullRemovalPolicy internal constructor(
                 shelfClusters =
                     shelves.filterIsInstance<ShelfMatch.Cluster>().mapTo(mutableSetOf()) {
                         it.case
+                    },
+                shelfMarkers =
+                    shelves.filterIsInstance<ShelfMatch.ServerLog>().mapTo(mutableSetOf()) {
+                        it.marker
                     },
             )
         }

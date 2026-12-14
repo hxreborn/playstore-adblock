@@ -33,6 +33,11 @@ sealed interface ShelfMatch {
     data class Cluster(
         val case: Int,
     ) : ShelfMatch
+
+    /** A shelf whose server-log bytes contain the given ASCII marker. */
+    data class ServerLog(
+        val marker: String,
+    ) : ShelfMatch
 }
 
 enum class FilterSwitch(
@@ -49,6 +54,11 @@ enum class FilterSwitch(
         "hide_shorts_and_dramas",
         FilterCategory.CONTENT,
         shelf = ShelfMatch.Cluster(216),
+    ),
+    HIDE_DEVICE_DEALS(
+        "hide_device_deals",
+        FilterCategory.CONTENT,
+        shelf = ShelfMatch.ServerLog("hardware_shop_deals_cluster"),
     ),
     SUPPRESS_NOTIFICATION_BADGE("suppress_notification_badge", FilterCategory.ACCOUNT_MENU),
     HIDE_HELP("hide_help", FilterCategory.ACCOUNT_MENU),

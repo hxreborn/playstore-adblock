@@ -154,7 +154,11 @@ jobs:
             local downloads=""
             while read -r apk_name apk_url; do
               [ -n "$apk_name" ] || continue
-              downloads+=$'\n'"📦 <a href=\"$(html_escape "$apk_url")\">$(html_escape "$apk_name")</a>"
+              apk_label="$apk_name"
+              if [[ "$apk_name" =~ -(core|full)-arm64-v8a\.apk$ ]]; then
+                apk_label="gplay-adblock-${TAG_NAME}-${BASH_REMATCH[1]}.apk"
+              fi
+              downloads+=$'\n'"📦 <a href=\"$(html_escape "$apk_url")\">$(html_escape "$apk_label")</a>"
             done <<< "$APKS"
             if [ -n "$downloads" ]; then
               text+=$'\n\n'"<b>Download</b>$downloads"

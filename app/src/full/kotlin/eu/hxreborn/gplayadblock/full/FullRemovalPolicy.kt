@@ -208,7 +208,13 @@ class FullRemovalPolicy internal constructor(
     private fun editorialPromotionCase(presentation: Any): Int? {
         val card = presentationPayloadField.get(presentation)
         if (card == null || !cardKindField.declaringClass.isInstance(card)) return null
-        return EDITORIAL_PROMOTION_CARD.takeIf { cardKindField.getInt(card) == LIVE_OPS_CARD_KIND }
+        if (cardKindField.getInt(card) == LIVE_OPS_CARD_KIND) return EDITORIAL_PROMOTION_CARD
+        // Play Store 55 serves the home promotions ("New on Play", "Best of 2026") as other card
+        // kinds (19, 26) whose payload links to a merchandising page, so the link is the marker.
+        val payload = cardPayloadField.get(card) ?: return null
+        if (!protobufToByteArrayMethod.declaringClass.isInstance(payload)) return null
+        val bytes = protobufToByteArrayMethod.invoke(payload) as? ByteArray ?: return null
+        return EDITORIAL_PROMOTION_CARD.takeIf { bytes.containsSubsequence(EDITORIAL_PAGE_MARKER) }
     }
 
     private fun markedClusterCase(presentation: Any): Int? {
@@ -246,6 +252,8 @@ class FullRemovalPolicy internal constructor(
         const val LIVE_OPS_CARD_KIND = 32
         const val EMBEDDED_LIVE_OPS_FIELD = 2
         val LIVE_OP_DETAILS_MARKER = "apps/liveOpDetails".toByteArray(Charsets.US_ASCII)
+        val EDITORIAL_PAGE_MARKER =
+            "browseEditorialContentPage?id=apps_mc_".toByteArray(Charsets.US_ASCII)
         val PRE_REGISTRATION_MARKER = "pre_registration_games".toByteArray(Charsets.US_ASCII)
         val SEARCH_PROMOTION_MARKER =
             "search_quality_cluster_COLLAPSED_DEV_SUCCESS_CLUSTER".toByteArray(Charsets.US_ASCII)

@@ -4,11 +4,6 @@
 
 * **hook:** restore account menu filters on Play Store 55 ([bcfafc3](https://github.com/hxreborn/playstore-adblock/commit/bcfafc3c110d9c1e432534128ab56caed1f2c855))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [2.4.0](https://github.com/hxreborn/playstore-adblock/compare/v2.3.0...v2.4.0) (2026-12-14)
 
 ### Features
@@ -25,21 +20,11 @@
 
 * **hook:** remove the log-only catch around the bootstrap hook ([a2ee12c](https://github.com/hxreborn/playstore-adblock/commit/a2ee12cd8edddf9aa2fc3f116c874ab9fe46b9da))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [2.3.0](https://github.com/hxreborn/playstore-adblock/compare/v2.2.0...v2.3.0) (2026-12-01)
 
 ### Features
 
 * **content:** add Hide shorts and dramas filter ([#55](https://github.com/hxreborn/playstore-adblock/issues/55)) ([dbaba27](https://github.com/hxreborn/playstore-adblock/commit/dbaba27a8d35215edae5285bf3f972b68b346003))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [2.2.0](https://github.com/hxreborn/playstore-adblock/compare/v2.1.0...v2.2.0) (2026-11-27)
 
@@ -58,11 +43,6 @@
 * **hook:** share protobuf readers across Play Store filters ([57f40b2](https://github.com/hxreborn/playstore-adblock/commit/57f40b2bbdc405c093188bd6399542a4c1612cdf))
 * **settings:** count pending changes from the Apply sheet rows ([8022a2a](https://github.com/hxreborn/playstore-adblock/commit/8022a2a7d57970070b26c250aaf7093470a07182))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [2.1.0](https://github.com/hxreborn/playstore-adblock/compare/v2.0.0...v2.1.0) (2026-11-26)
 
 ### Features
@@ -72,11 +52,6 @@
 ### Bug Fixes
 
 * **full:** allow applying settings with stale install sessions ([96ca670](https://github.com/hxreborn/playstore-adblock/commit/96ca6700a2a3e4008bef32a063d636ef0620018e))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [2.0.0](https://github.com/hxreborn/playstore-adblock/compare/v1.6.1...v2.0.0) (2026-11-13)
 
@@ -122,11 +97,6 @@
 * isolate optional Play Store filters ([2226e0f](https://github.com/hxreborn/playstore-adblock/commit/2226e0f4bdb77f9e49519b7ba29ebfc33adceb26))
 * **ui:** name restart results and tests by their behavior ([602cd45](https://github.com/hxreborn/playstore-adblock/commit/602cd450793d7bde2399ec61594ea639becf7221))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [2.0.0-beta.2](https://github.com/hxreborn/playstore-adblock/compare/v2.0.0-beta.1...v2.0.0-beta.2) (2026-11-12)
 
 ### Bug Fixes
@@ -137,11 +107,6 @@
 * **hook:** report installed filters and removable content ([7f10af9](https://github.com/hxreborn/playstore-adblock/commit/7f10af950f697cef574cbf8605aa952b1756be9f))
 * **hook:** resolve embedded promotion fields before filtering ([615f868](https://github.com/hxreborn/playstore-adblock/commit/615f8684086073d51e3871899d0e2081b6a08edc))
 * **hook:** retain optional features from each APK ([8819609](https://github.com/hxreborn/playstore-adblock/commit/88196097a3aecbbaa4ab195290402e652b43f0b0))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [2.0.0-beta.1](https://github.com/hxreborn/playstore-adblock/compare/v1.6.1...v2.0.0-beta.1) (2026-11-12)
 
@@ -180,21 +145,11 @@
 * isolate optional Play Store filters ([2226e0f](https://github.com/hxreborn/playstore-adblock/commit/2226e0f4bdb77f9e49519b7ba29ebfc33adceb26))
 * **ui:** name restart results and tests by their behavior ([602cd45](https://github.com/hxreborn/playstore-adblock/commit/602cd450793d7bde2399ec61594ea639becf7221))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [1.6.1](https://github.com/hxreborn/playstore-adblock/compare/v1.6.0...v1.6.1) (2026-11-07)
 
 ### Bug Fixes
 
 * **hook:** start filtering with restricted package visibility ([02066db](https://github.com/hxreborn/playstore-adblock/commit/02066db75519d9ff101e2be0864878478282ac20)), closes [#35](https://github.com/hxreborn/playstore-adblock/issues/35)
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [1.6.0](https://github.com/hxreborn/playstore-adblock/compare/v1.5.0...v1.6.0) (2026-11-02)
 
@@ -205,11 +160,6 @@
 ### Reverts
 
 * **deps:** pin io.github.libxposed:api to 101.0.1 ([4a27ad3](https://github.com/hxreborn/playstore-adblock/commit/4a27ad3153ab3afefcf6c5ac6e96b405605115ef))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [1.5.0](https://github.com/hxreborn/playstore-adblock/compare/v1.4.0...v1.5.0) (2026-08-23)
 
@@ -226,11 +176,6 @@
 ### Refactor
 
 * **test:** extract the sample target set into a shared fixture ([c2420f0](https://github.com/hxreborn/playstore-adblock/commit/c2420f057f538f46f55c5c68fb2395a8c19c6687))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [1.4.0](https://github.com/hxreborn/playstore-adblock/compare/v1.3.1...v1.4.0) (2026-08-11)
 
@@ -249,22 +194,12 @@
 * drop the validated release list ([493eaf2](https://github.com/hxreborn/playstore-adblock/commit/493eaf2c33a89da0a0eb2d11fadafe3ecd4b3185))
 * **hook:** locate cache filter arguments by type instead of fixed position ([04cbf88](https://github.com/hxreborn/playstore-adblock/commit/04cbf88774cc459fa0b5f8b4843c670bde2c3c31))
 
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
-
 ## [1.3.1](https://github.com/hxreborn/playstore-adblock/compare/v1.3.0...v1.3.1) (2026-07-29)
 
 ### Bug Fixes
 
 * **hook:** skip cache filtering on builds it cannot handle safely ([1934dd4](https://github.com/hxreborn/playstore-adblock/commit/1934dd4a37002a0cb3b4d54f59d17e6f3a1b891b))
 * **hook:** stop breaking Play Store when filtering a cached page ([98ac065](https://github.com/hxreborn/playstore-adblock/commit/98ac065e97645aadbdfca4607bcd3e8502c57eb8))
-
-
----
-
-📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
 
 ## [1.3.0](https://github.com/hxreborn/playstore-adblock/compare/v1.2.0...v1.3.0) (2026-07-29)
 

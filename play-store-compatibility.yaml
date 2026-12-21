@@ -190,9 +190,3 @@ releases:
     tested_on: 2026-11-27
     module_version_code: 20100
     notes: Full and Core removed sponsored storefront, search and app-page listings in paired stock comparisons
-  - version_name: "55.1.11-34 [0] [PR] 1043531870"
-    version_code: 85511140
-    status: supported
-    tested_on: 2026-12-21
-    module_version_code: 20401
-    notes: Full account menu filters verified on a device; all optional targets resolve from the archived APK; ad filtering not re-run on this build

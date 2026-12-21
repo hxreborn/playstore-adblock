@@ -1,3 +1,14 @@
+## [2.4.1](https://github.com/hxreborn/playstore-adblock/compare/v2.4.0...v2.4.1) (2026-12-21)
+
+### Bug Fixes
+
+* **hook:** restore account menu filters on Play Store 55 ([bcfafc3](https://github.com/hxreborn/playstore-adblock/commit/bcfafc3c110d9c1e432534128ab56caed1f2c855))
+
+
+---
+
+📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.
+
 ## [2.4.0](https://github.com/hxreborn/playstore-adblock/compare/v2.3.0...v2.4.0) (2026-12-14)
 
 ### Features

@@ -22,7 +22,6 @@ object OptionalDexKitResolver {
     private const val ACCOUNT_FEATURE_ANCHOR =
         "CollapsibleAccountManagementFeatureImpl{commonCards="
     private const val ACCOUNT_ACTION_ANCHOR = "CustomActionSpec{id="
-    private const val FEATURES_MIN_PARAMS = 10
     private val FEATURES_BUILDER_STRINGS =
         listOf(" onSlowAccountSwitchingRunnable", "Missing required properties:")
     private val ACTION_BUILDER_STRINGS =
@@ -317,21 +316,13 @@ object OptionalDexKitResolver {
         fun all(strings: List<String>): List<ClassData> = found[strings].orEmpty()
     }
 
-    // R8 in Play Store 55 stripped toString() from these AutoValue classes, but their
-    // builders keep unique strings, so fall back to the class a builder method returns.
     private fun anchoredOrBuilt(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
         anchor: String,
         builderStrings: List<String>,
-        structural: () -> ClassData? = { null },
     ): ClassData {
-        try {
-            return anchored.single(anchor)
-        } catch (_: ResolutionFailure) {
-            // fall through to the structural and builder lookups
-        }
-        structural()?.let { return it }
+        anchored.all(listOf(anchor)).singleOrNull()?.let { return it }
         val builders =
             bridge
                 .findMethod { matcher { usingStrings(builderStrings) } }
@@ -346,104 +337,38 @@ object OptionalDexKitResolver {
             ?: throw ResolutionFailure("builder anchor class $name missing")
     }
 
-    // Shape of the account menu features constructor: many parameters, exactly one
-    // ImmutableList, a Runnable and a boolean. Names and strings do not matter.
-    private fun structuralFeatures(bridge: DexKitBridge): ClassData? =
-        bridge
-            .findMethod { matcher { name("<init>") } }
-            .asSequence()
-            .filter { method ->
-                val params = method.paramTypeNames
-                params.size >= FEATURES_MIN_PARAMS &&
-                    "java.lang.Runnable" in params &&
-                    "boolean" in params
-            }.mapNotNull { method -> method.declaredClass }
-            .distinctBy(ClassData::name)
-            .filter { type ->
-                type.methods.filter(MethodData::isConstructor).any { ctor ->
-                    ctor.paramTypeNames
-                        .filterNot(primitiveTypes::contains)
-                        .distinct()
-                        .mapNotNull(bridge::getClassData)
-                        .count(::isImmutableList) == 1
-                }
-            }.toList()
-            .singleOrNull()
-
-    // The custom action holds label text, an icon drawable, a click listener and no role enum.
-    private fun structuralAction(
-        bridge: DexKitBridge,
-        roleHolder: String?,
-    ): ClassData? =
-        bridge
-            .findClass {
-                matcher {
-                    fields {
-                        add { type("android.graphics.drawable.Drawable") }
-                        add { type("android.view.View\$OnClickListener") }
-                        add { type("java.lang.String") }
-                    }
-                }
-            }.filter { type ->
-                type.name != roleHolder &&
-                    Modifier.isFinal(type.modifiers) &&
-                    type.methods.any { method ->
-                        Modifier.isStatic(method.modifiers) &&
-                            method.paramCount == 0 &&
-                            method.returnTypeName != type.name &&
-                            !method.returnTypeName.startsWith("java.")
-                    }
-            }.singleOrNull()
-
-    private fun roleHolderName(
-        bridge: DexKitBridge,
-        anchored: AnchoredClasses,
-    ): String? =
-        runCatching {
-            val roleEnum = anchored.single(*accountRoleAnchors.toTypedArray())
-            actionRoleField(bridge, roleEnum)?.declaredClassName
-        }.getOrNull()
-
     private fun accountFeatureImpl(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): ClassData {
-        try {
-            return anchored.single(ACCOUNT_FEATURE_ANCHOR)
-        } catch (_: ResolutionFailure) {
-            val features =
-                anchoredOrBuilt(
-                    bridge,
-                    anchored,
-                    ACCOUNT_FEATURES_ANCHOR,
-                    FEATURES_BUILDER_STRINGS,
-                ) { structuralFeatures(bridge) }
-            val candidates =
-                features.methods
-                    .filter(MethodData::isConstructor)
-                    .flatMap(MethodData::paramTypeNames)
-                    .distinct()
-                    .filterNot(primitiveTypes::contains)
-                    .mapNotNull(bridge::getClassData)
-                    .filter { type ->
-                        Modifier.isAbstract(type.modifiers) && !isImmutableList(type)
-                    }.flatMap { parent ->
-                        bridge.findClass { matcher { superClass(parent.name) } }
-                    }.filter { type ->
-                        type.fields.any { field ->
-                            !Modifier.isStatic(field.modifiers) &&
-                                bridge.getClassData(field.typeName)?.let(::isImmutableList) == true
-                        } &&
-                            type.methods.any { method ->
-                                !method.isConstructor &&
-                                    !Modifier.isStatic(method.modifiers) &&
-                                    method.paramCount == 0 &&
-                                    method.returnType?.let(::isImmutableList) == true
-                            }
-                    }.distinctBy(ClassData::name)
-            return candidates.singleOrNull()
-                ?: throw ResolutionFailure("account feature impl candidates=${candidates.size}")
-        }
+        anchored.all(listOf(ACCOUNT_FEATURE_ANCHOR)).singleOrNull()?.let { return it }
+        val features =
+            anchoredOrBuilt(bridge, anchored, ACCOUNT_FEATURES_ANCHOR, FEATURES_BUILDER_STRINGS)
+        val candidates =
+            features.methods
+                .filter(MethodData::isConstructor)
+                .flatMap(MethodData::paramTypeNames)
+                .distinct()
+                .filterNot(primitiveTypes::contains)
+                .mapNotNull(bridge::getClassData)
+                .filter { type ->
+                    Modifier.isAbstract(type.modifiers) && !isImmutableList(type)
+                }.flatMap { parent ->
+                    bridge.findClass { matcher { superClass(parent.name) } }
+                }.filter { type ->
+                    type.fields.any { field ->
+                        !Modifier.isStatic(field.modifiers) &&
+                            bridge.getClassData(field.typeName)?.let(::isImmutableList) == true
+                    } &&
+                        type.methods.any { method ->
+                            !method.isConstructor &&
+                                !Modifier.isStatic(method.modifiers) &&
+                                method.paramCount == 0 &&
+                                method.returnType?.let(::isImmutableList) == true
+                        }
+                }.distinctBy(ClassData::name)
+        return candidates.singleOrNull()
+            ?: throw ResolutionFailure("account feature impl candidates=${candidates.size}")
     }
 
     private fun resolveAccountMenu(
@@ -485,12 +410,7 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
     ): AccountMenuTargets {
         val featuresClass =
-            anchoredOrBuilt(
-                bridge,
-                anchored,
-                ACCOUNT_FEATURES_ANCHOR,
-                FEATURES_BUILDER_STRINGS,
-            ) { structuralFeatures(bridge) }
+            anchoredOrBuilt(bridge, anchored, ACCOUNT_FEATURES_ANCHOR, FEATURES_BUILDER_STRINGS)
         val immutableLists =
             featuresClass.methods
                 .filter(MethodData::isConstructor)
@@ -520,12 +440,7 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
     ): LabeledActionTargets {
         val action =
-            anchoredOrBuilt(
-                bridge,
-                anchored,
-                ACCOUNT_ACTION_ANCHOR,
-                ACTION_BUILDER_STRINGS,
-            ) { structuralAction(bridge, roleHolderName(bridge, anchored)) }
+            anchoredOrBuilt(bridge, anchored, ACCOUNT_ACTION_ANCHOR, ACTION_BUILDER_STRINGS)
         val feature = accountFeatureImpl(bridge, anchored)
         val accessors =
             feature.methods.filter { method ->

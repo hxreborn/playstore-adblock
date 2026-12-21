@@ -96,68 +96,81 @@ jobs:
             ["Build System"]="🧱"
           )
 
-          declare -A groups
-          order=()
-          intro=""
-          section="_none_"
-          count=0
-          cap=25
-          while IFS= read -r line; do
-            if [[ "$line" =~ ^###[[:space:]]+(.*)$ ]]; then
-              section="${BASH_REMATCH[1]:-_none_}"
-              continue
-            fi
-            if [ "$section" = "_none_" ] && [[ -n "$line" && ! "$line" =~ ^(#|---|\*\*Full\ Changelog) ]]; then
-              intro+="${intro:+$'\n\n'}$(printf '%s' "$line" | inline_markdown | sed -E 's|\*\*([^*]*)\*\*|<b>\1</b>|g')"
-              continue
-            fi
-            if [[ "$line" =~ ^\*[[:space:]]+(.*)$ ]]; then
-              if [ "$count" -ge "$cap" ]; then
-                count=$((count + 1))
+          build_text() {
+            local -A groups
+            local order=()
+            local intro=""
+            local section="_none_"
+            local count=0
+            local cap=$1
+            while IFS= read -r line; do
+              if [[ "$line" =~ ^###[[:space:]]+(.*)$ ]]; then
+                section="${BASH_REMATCH[1]:-_none_}"
                 continue
               fi
-              desc="${BASH_REMATCH[1]}"
-              desc=$(printf '%s' "$desc" \
-                | sed -E 's/ \(\[[0-9a-f]{7}\]\([^)]*\)\)//g' \
-                | inline_markdown \
-                | sed -E 's|\*\*([^*]*)\*\*|<code>\1</code>|g')
-              if [[ -z "${groups[$section]+x}" ]]; then
-                order+=("$section")
-                groups[$section]=""
+              if [ "$section" = "_none_" ] && [[ -n "$line" && ! "$line" =~ ^(#|---|\*\*Full\ Changelog) ]]; then
+                intro+="${intro:+$'\n\n'}$(printf '%s' "$line" | inline_markdown | sed -E 's|\*\*([^*]*)\*\*|<b>\1</b>|g')"
+                continue
               fi
-              groups[$section]+=$'\n'"• $desc"
-              count=$((count + 1))
-            fi
-          done <<< "$esc"
+              if [[ "$line" =~ ^\*[[:space:]]+(.*)$ ]]; then
+                if [ "$count" -ge "$cap" ]; then
+                  count=$((count + 1))
+                  continue
+                fi
+                desc="${BASH_REMATCH[1]}"
+                desc=$(printf '%s' "$desc" \
+                  | sed -E 's/ \(\[[0-9a-f]{7}\]\([^)]*\)\)//g' \
+                  | inline_markdown \
+                  | sed -E 's|\*\*([^*]*)\*\*|<code>\1</code>|g')
+                if [[ -z "${groups[$section]+x}" ]]; then
+                  order+=("$section")
+                  groups[$section]=""
+                fi
+                groups[$section]+=$'\n'"• $desc"
+                count=$((count + 1))
+              fi
+            done <<< "$esc"
 
-          shown=""
-          for section in "${order[@]}"; do
-            e="${emoji[$section]:-}"
-            shown+=$'\n'"<blockquote>${e:+$e }<b>${section}</b>${groups[$section]}</blockquote>"$'\n'
+            local shown=""
+            for section in "${order[@]}"; do
+              e="${emoji[$section]:-}"
+              shown+=$'\n'"<blockquote>${e:+$e }<b>${section}</b>${groups[$section]}</blockquote>"$'\n'
+            done
+            shown="${shown#$'\n'}"
+            shown="${shown%$'\n'}"
+            local total=$count
+
+            text="<b>New stable release</b>"$'\n\n'"<b>Play Store Adblock ${tag_esc}</b>"
+            if [ -n "$intro" ]; then
+              text+=$'\n\n'"$intro"
+            fi
+            if [ -n "$shown" ]; then
+              text+=$'\n\n'"$shown"
+              if [ "$total" -gt "$cap" ]; then
+                text+=$'\n'"…and $((total - cap)) more"
+              fi
+            fi
+            text+=$'\n\n'"<a href=\"${compare_url_esc}\">See full changelog</a>"
+            local downloads=""
+            while read -r apk_name apk_url; do
+              [ -n "$apk_name" ] || continue
+              downloads+=$'\n'"📦 <a href=\"$(html_escape "$apk_url")\">$(html_escape "$apk_name")</a>"
+            done <<< "$APKS"
+            if [ -n "$downloads" ]; then
+              text+=$'\n\n'"<b>Download</b>$downloads"
+            fi
+          }
+
+          visible_length() {
+            printf '%s' "$1" | sed -E 's/<[^>]+>//g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' | wc -m
+          }
+
+          cap=25
+          build_text "$cap"
+          while [ "$(visible_length "$text")" -gt 4000 ] && [ "$cap" -gt 1 ]; do
+            cap=$((cap - 1))
+            build_text "$cap"
           done
-          shown="${shown#$'\n'}"
-          shown="${shown%$'\n'}"
-          total=$count
-
-          text="<b>New stable release</b>"$'\n\n'"<b>Play Store Adblock ${tag_esc}</b>"
-          if [ -n "$intro" ]; then
-            text+=$'\n\n'"$intro"
-          fi
-          if [ -n "$shown" ]; then
-            text+=$'\n\n'"$shown"
-            if [ "$total" -gt "$cap" ]; then
-              text+=$'\n'"…and $((total - cap)) more"
-            fi
-          fi
-          text+=$'\n\n'"<a href=\"${compare_url_esc}\">See full changelog</a>"
-          downloads=""
-          while read -r apk_name apk_url; do
-            [ -n "$apk_name" ] || continue
-            downloads+=$'\n'"📦 <a href=\"$(html_escape "$apk_url")\">$(html_escape "$apk_name")</a>"
-          done <<< "$APKS"
-          if [ -n "$downloads" ]; then
-            text+=$'\n\n'"<b>Download</b>$downloads"
-          fi
 
           if [ "$IS_DRY" = "true" ]; then
             if [ -n "$PHOTO" ]; then

@@ -342,25 +342,36 @@ object PersistentNavFilter {
         if (intent?.action == Intent.ACTION_VIEW || intent?.action == Intent.ACTION_MAIN) {
             lastSelected.set(null)
         }
+        val tabRootLink =
+            intent?.action == Intent.ACTION_VIEW &&
+                intent.data?.let { uri ->
+                    StoreLink.opensTabRoot(
+                        scheme = uri.scheme,
+                        host = uri.host,
+                        path = uri.path,
+                        hasQuery = uri.query != null,
+                    )
+                } == true
         when {
-            intent?.action == Intent.ACTION_VIEW -> {
-                launchGeneration.incrementAndGet()
-                externalNavigationDeadline.set(now + EXTERNAL_NAVIGATION_GRACE_MILLIS)
-                recovery.onExternalLink()
-                startTabDeadline.set(0L)
-            }
-
-            intent?.action == Intent.ACTION_MAIN &&
-                intent.hasCategory(
-                    Intent.CATEGORY_LAUNCHER,
+            tabRootLink ||
+                (
+                    intent?.action == Intent.ACTION_MAIN &&
+                        intent.hasCategory(Intent.CATEGORY_LAUNCHER)
                 )
             -> {
                 launchGeneration.incrementAndGet()
                 externalNavigationDeadline.set(0L)
                 recovery.onLauncherLaunch()
-                // The start tab is a launch preference: apply it once for a fresh launcher
-                // launch, never again while the user moves between tabs.
+                // The start tab is a launch preference: apply it once for a fresh launch,
+                // never again while the user moves between tabs.
                 if (newTask) startTabDeadline.set(now + START_TAB_WINDOW_MILLIS)
+            }
+
+            intent?.action == Intent.ACTION_VIEW -> {
+                launchGeneration.incrementAndGet()
+                externalNavigationDeadline.set(now + EXTERNAL_NAVIGATION_GRACE_MILLIS)
+                recovery.onExternalLink()
+                startTabDeadline.set(0L)
             }
         }
     }

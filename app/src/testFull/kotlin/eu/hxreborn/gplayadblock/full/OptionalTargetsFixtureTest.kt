@@ -126,6 +126,12 @@ class OptionalTargetsFixtureTest {
         assertTrue(targets.actionRoleField != null)
         assertTrue(targets.notificationTopBarConstructor != null)
         assertTrue(targets.notificationBadgeTypeName != null)
+        assertEquals(
+            1,
+            targets.notificationTopBarConstructor?.paramTypeNames?.count {
+                it == targets.notificationBadgeTypeName
+            },
+        )
         assertTrue(targets.unresolved.isEmpty())
     }
 

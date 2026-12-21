@@ -763,7 +763,10 @@ object OptionalDexKitResolver {
                         Modifier.isFinal(type.modifiers) &&
                             type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
                             type.methods.count(MethodData::isConstructor) == 1 &&
-                            type.methods.single(MethodData::isConstructor).paramCount == 2
+                            type.methods.single(MethodData::isConstructor).let { ctor ->
+                                ctor.paramCount == 2 &&
+                                    ctor.paramTypeNames.count { it == marker.name } == 1
+                            }
                     }.map { type -> type to marker }
             }
         val (topBar, marker) =

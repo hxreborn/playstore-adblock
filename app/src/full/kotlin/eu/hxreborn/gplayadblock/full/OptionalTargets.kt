@@ -10,6 +10,7 @@ data class OptionalTargets(
     val manageApps: ManageAppsTargets? = null,
     val persistentNav: PersistentNavTargets? = null,
     val selfUpdate: SelfUpdateTargets? = null,
+    val autoUpdateCard: ConstructorRef? = null,
     val searchOrder: SearchOrderTargets? = null,
     val searchRoot: SearchRootTargets? = null,
     val searchSortChip: SearchSortChipTargets? = null,
@@ -24,6 +25,7 @@ data class OptionalTargets(
             OptionalGroup.MANAGE_APPS -> manageApps != null
             OptionalGroup.PERSISTENT_NAV -> persistentNav != null
             OptionalGroup.SELF_UPDATE -> selfUpdate != null
+            OptionalGroup.AUTO_UPDATE_CARD -> autoUpdateCard != null
             OptionalGroup.SEARCH_ORDER -> searchOrder != null
             OptionalGroup.SEARCH_ROOT -> searchRoot != null
             OptionalGroup.SEARCH_SORT_CHIP -> searchSortChip != null
@@ -49,6 +51,7 @@ data class OptionalTargets(
             manageApps = manageApps?.merge(next.manageApps) ?: next.manageApps,
             persistentNav = persistentNav ?: next.persistentNav,
             selfUpdate = selfUpdate ?: next.selfUpdate,
+            autoUpdateCard = autoUpdateCard ?: next.autoUpdateCard,
             searchOrder = searchOrder ?: next.searchOrder,
             searchRoot =
                 (searchRoot ?: next.searchRoot)?.let { root ->

@@ -44,6 +44,7 @@ object OptionalDexKitResolver {
     private const val ITEM_PREFETCH_ANCHOR = "HANDLE_ITEM_PREFETCH_START"
     private const val STREAM_SNAPSHOT_ANCHOR = "Snapshot{%s,%s,%s,%s}"
     private const val SEARCH_FILTER_BAR_ANCHOR = "FilterBar#"
+    private const val MY_APPS_FLAGS = "MyAppsV3"
     private const val AUTO_UPDATE_ANCHOR =
         "UChk: document %s is not qualified for auto update v2"
     private const val RATINGS_AND_REVIEWS_ELEMENT = 14306
@@ -81,6 +82,7 @@ object OptionalDexKitResolver {
                     navTypeAnchors,
                 ),
             OptionalGroup.SELF_UPDATE to emptyList(),
+            OptionalGroup.AUTO_UPDATE_CARD to emptyList(),
             OptionalGroup.SEARCH_ORDER to listOf(listOf(ITEM_PREFETCH_ANCHOR)),
             OptionalGroup.SEARCH_ROOT to emptyList(),
             OptionalGroup.SEARCH_SORT_CHIP to emptyList(),
@@ -221,6 +223,10 @@ object OptionalDexKitResolver {
                             resolveSelfUpdate(bridge)
                         }
 
+                        OptionalGroup.AUTO_UPDATE_CARD -> {
+                            resolveAutoUpdateCard(bridge)
+                        }
+
                         OptionalGroup.SEARCH_ORDER -> {
                             resolveSearchOrder(bridge, anchored)
                         }
@@ -264,6 +270,8 @@ object OptionalDexKitResolver {
                 persistentNav =
                     results[OptionalGroup.PERSISTENT_NAV]?.success() as? PersistentNavTargets,
                 selfUpdate = results[OptionalGroup.SELF_UPDATE]?.success() as? SelfUpdateTargets,
+                autoUpdateCard =
+                    results[OptionalGroup.AUTO_UPDATE_CARD]?.success() as? ConstructorRef,
                 searchOrder = results[OptionalGroup.SEARCH_ORDER]?.success() as? SearchOrderTargets,
                 searchRoot = results[OptionalGroup.SEARCH_ROOT]?.success() as? SearchRootTargets,
                 searchSortChip =
@@ -810,6 +818,23 @@ object OptionalDexKitResolver {
             schedulerMethod = scheduler.toRef(),
             autoUpdateMethod = autoUpdateMethod?.toRef(),
         )
+    }
+
+    private fun resolveAutoUpdateCard(bridge: DexKitBridge): ConstructorRef {
+        val states =
+            bridge
+                .findMethod {
+                    matcher { usingStrings(listOf(MY_APPS_FLAGS), StringMatchType.Equals) }
+                }.flatMap { reader -> reader.invokes }
+                .filter { method ->
+                    method.isConstructor &&
+                        method.paramTypeNames.take(2) == listOf("boolean", "boolean") &&
+                        "java.lang.Throwable" in method.paramTypeNames
+                }.distinctBy { method -> method.descriptor }
+        val state =
+            states.singleOrNull()
+                ?: throw ResolutionFailure("auto-update card states=${states.size}")
+        return state.toConstructorRef()
     }
 
     private fun resolveSearchOrder(

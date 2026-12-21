@@ -69,6 +69,8 @@
     <string name="hide_ratings_and_reviews_summary">Removes the section asking you to rate apps</string>
     <string name="hide_contributions">Hide Contributions</string>
     <string name="hide_contributions_summary">Removes the Contributions section</string>
+    <string name="hide_auto_update_card">Hide auto-update reminder</string>
+    <string name="hide_auto_update_card_summary">Removes the card on the Updates page that asks to turn on auto-update</string>
     <string name="hide_games_tab">Hide Games tab</string>
     <string name="hide_games_tab_summary">Removes Games from the bottom bar</string>
     <string name="hide_apps_tab">Hide Apps tab</string>

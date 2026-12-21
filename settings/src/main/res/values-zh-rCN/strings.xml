@@ -63,6 +63,8 @@
     <string name="hide_ratings_and_reviews_summary">移除请求你为应用评分的提示区域</string>
     <string name="hide_contributions">隐藏贡献板块</string>
     <string name="hide_contributions_summary">移除贡献内容区域</string>
+    <string name="hide_auto_update_card">隐藏自动更新提醒</string>
+    <string name="hide_auto_update_card_summary">移除更新页面中要求开启自动更新的卡片</string>
     <string name="hide_games_tab">隐藏游戏标签页</string>
     <string name="hide_games_tab_summary">移除底部导航栏的「游戏」选项</string>
     <string name="hide_apps_tab">隐藏应用标签页</string>

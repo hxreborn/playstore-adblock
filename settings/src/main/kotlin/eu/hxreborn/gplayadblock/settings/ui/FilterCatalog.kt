@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.outlined.UpdateDisabled
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -84,6 +85,7 @@ internal val FilterSwitch.titleRes: Int
             FilterSwitch.HIDE_DEVICE_SYNC -> R.string.hide_device_sync
             FilterSwitch.HIDE_RATINGS_AND_REVIEWS -> R.string.hide_ratings_and_reviews
             FilterSwitch.HIDE_CONTRIBUTIONS -> R.string.hide_contributions
+            FilterSwitch.HIDE_AUTO_UPDATE_CARD -> R.string.hide_auto_update_card
             FilterSwitch.HIDE_GAMES_TAB -> R.string.hide_games_tab
             FilterSwitch.HIDE_APPS_TAB -> R.string.hide_apps_tab
             FilterSwitch.HIDE_BOOKS_TAB -> R.string.hide_books_tab
@@ -171,6 +173,10 @@ internal val FilterSwitch.summaryRes: Int
                 R.string.hide_contributions_summary
             }
 
+            FilterSwitch.HIDE_AUTO_UPDATE_CARD -> {
+                R.string.hide_auto_update_card_summary
+            }
+
             FilterSwitch.HIDE_GAMES_TAB -> {
                 R.string.hide_games_tab_summary
             }
@@ -218,6 +224,7 @@ internal val FilterSwitch.icon: ImageVector
             FilterSwitch.HIDE_DEVICE_SYNC -> Icons.Outlined.Devices
             FilterSwitch.HIDE_RATINGS_AND_REVIEWS -> Icons.Outlined.RateReview
             FilterSwitch.HIDE_CONTRIBUTIONS -> Icons.Outlined.VolunteerActivism
+            FilterSwitch.HIDE_AUTO_UPDATE_CARD -> Icons.Outlined.Update
             FilterSwitch.HIDE_GAMES_TAB -> Icons.Outlined.SportsEsports
             FilterSwitch.HIDE_APPS_TAB -> Icons.Outlined.Apps
             FilterSwitch.HIDE_BOOKS_TAB -> Icons.AutoMirrored.Outlined.MenuBook

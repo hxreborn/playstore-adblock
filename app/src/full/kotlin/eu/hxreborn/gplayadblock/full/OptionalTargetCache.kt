@@ -77,6 +77,7 @@ object OptionalTargetCache {
             .putOpt("manageApps", targets.manageApps?.let(::encodeManageApps))
             .putOpt("persistentNav", targets.persistentNav?.let(::encodePersistentNav))
             .putOpt("selfUpdate", targets.selfUpdate?.let(::encodeSelfUpdate))
+            .putOpt("autoUpdateCard", targets.autoUpdateCard?.let(TargetCache::encodeConstructor))
             .putOpt("searchOrder", targets.searchOrder?.let(::encodeSearchOrder))
             .putOpt("searchRoot", targets.searchRoot?.let(::encodeSearchRoot))
             .putOpt("searchSortChip", targets.searchSortChip?.let(::encodeSearchSortChip))
@@ -102,6 +103,8 @@ object OptionalTargetCache {
             manageApps = value.optJSONObject("manageApps")?.let(::decodeManageApps),
             persistentNav = value.optJSONObject("persistentNav")?.let(::decodePersistentNav),
             selfUpdate = value.optJSONObject("selfUpdate")?.let(::decodeSelfUpdate),
+            autoUpdateCard =
+                value.optJSONObject("autoUpdateCard")?.let(TargetCache::decodeConstructor),
             searchOrder = value.optJSONObject("searchOrder")?.let(::decodeSearchOrder),
             searchRoot = value.optJSONObject("searchRoot")?.let(::decodeSearchRoot),
             searchSortChip = value.optJSONObject("searchSortChip")?.let(::decodeSearchSortChip),

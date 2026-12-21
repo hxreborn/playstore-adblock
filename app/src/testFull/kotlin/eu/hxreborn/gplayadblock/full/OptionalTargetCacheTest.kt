@@ -24,7 +24,12 @@ class OptionalTargetCacheTest {
 
     private val targets =
         OptionalTargets(
-            requested = setOf(OptionalGroup.MANAGE_APPS, OptionalGroup.SELF_UPDATE),
+            requested =
+                setOf(
+                    OptionalGroup.MANAGE_APPS,
+                    OptionalGroup.SELF_UPDATE,
+                    OptionalGroup.AUTO_UPDATE_CARD,
+                ),
             manageApps =
                 ManageAppsTargets(
                     manageListClassName = "altd",
@@ -40,6 +45,8 @@ class OptionalTargetCacheTest {
                     schedulerMethod = MethodRef("a", "b", "boolean", listOf("int")),
                     autoUpdateMethod = null,
                 ),
+            autoUpdateCard =
+                ConstructorRef("aoiv", listOf("boolean", "boolean", "java.lang.Throwable")),
             failures = mapOf(OptionalGroup.SELF_UPDATE to "self-update schedulers=2"),
         )
 

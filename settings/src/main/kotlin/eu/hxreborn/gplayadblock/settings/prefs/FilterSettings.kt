@@ -73,6 +73,7 @@ enum class FilterSwitch(
     HIDE_DEVICE_SYNC("hide_device_sync", FilterCategory.MANAGE_APPS),
     HIDE_RATINGS_AND_REVIEWS("hide_ratings_and_reviews", FilterCategory.MANAGE_APPS),
     HIDE_CONTRIBUTIONS("hide_contributions", FilterCategory.MANAGE_APPS),
+    HIDE_AUTO_UPDATE_CARD("hide_auto_update_card", FilterCategory.MANAGE_APPS),
     HIDE_GAMES_TAB("hide_games_tab", FilterCategory.NAVIGATION, StartTab.GAMES),
     HIDE_APPS_TAB("hide_apps_tab", FilterCategory.NAVIGATION, StartTab.APPS),
     HIDE_BOOKS_TAB("hide_books_tab", FilterCategory.NAVIGATION, StartTab.BOOKS),

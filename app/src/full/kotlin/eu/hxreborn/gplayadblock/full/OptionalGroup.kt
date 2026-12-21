@@ -11,6 +11,7 @@ enum class OptionalGroup(
     MANAGE_APPS("manage-apps"),
     PERSISTENT_NAV("persistent-nav"),
     SELF_UPDATE("self-update"),
+    AUTO_UPDATE_CARD("auto-update-card"),
     SEARCH_ORDER("search-order"),
     SEARCH_ROOT("search-root"),
     SEARCH_SORT_CHIP("search-sort-chip"),
@@ -83,6 +84,10 @@ enum class OptionalGroup(
 
                         FilterSwitch.BLOCK_STORE_SELF_UPDATES -> {
                             add(SELF_UPDATE)
+                        }
+
+                        FilterSwitch.HIDE_AUTO_UPDATE_CARD -> {
+                            add(AUTO_UPDATE_CARD)
                         }
                     }
                 }

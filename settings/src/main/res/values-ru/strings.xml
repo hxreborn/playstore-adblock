@@ -35,6 +35,8 @@
     <string name="hide_ratings_and_reviews_summary">Убирает «Оценки и отзывы» со страницы управления.</string>
     <string name="hide_contributions">Скрывать ваши впечатления</string>
     <string name="hide_contributions_summary">Убирает «Ваши впечатления» со страницы управления.</string>
+    <string name="hide_auto_update_card">Скрывать напоминание об автообновлении</string>
+    <string name="hide_auto_update_card_summary">Убирает карточку «Приложения могут перестать работать без обновлений» со страницы загрузок.</string>
     <string name="hide_games_tab">Скрывать вкладку «Игры»</string>
     <string name="hide_apps_tab">Скрывать вкладку «Приложения»</string>
     <string name="hide_books_tab">Скрывать вкладку «Книги»</string>

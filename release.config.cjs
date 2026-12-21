@@ -54,6 +54,16 @@ function attribute(commit) {
   return { ...commit, subject: `${commit.subject ?? commit.header} by ${joinLabels(people.map((person) => person.label))}` };
 }
 
+const SKIP_CI_TAG = /\s*\[skip ci\]\s*$/i;
+
+function withoutSkipCi(commit) {
+  return {
+    ...commit,
+    subject: commit.subject?.replace(SKIP_CI_TAG, ""),
+    header: commit.header?.replace(SKIP_CI_TAG, ""),
+  };
+}
+
 module.exports = {
   repositoryUrl: "https://github.com/hxreborn/playstore-adblock.git",
   branches: ["main", "master", { name: "dev", prerelease: "beta" }],
@@ -94,7 +104,7 @@ module.exports = {
           })),
           commitGroups: context.commitGroups.map((group) => ({
             ...group,
-            commits: group.commits.map(attribute),
+            commits: group.commits.map(withoutSkipCi).map(attribute),
           })),
         }),
       },

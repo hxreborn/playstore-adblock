@@ -325,8 +325,6 @@ object OptionalDexKitResolver {
         fun all(strings: List<String>): List<ClassData> = found[strings].orEmpty()
     }
 
-    // R8 in Play Store 55 stripped toString() from these AutoValue classes, but their
-    // builders keep unique strings, so fall back to the class a builder method returns.
     private fun anchoredOrBuilt(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
@@ -334,11 +332,7 @@ object OptionalDexKitResolver {
         builderStrings: List<String>,
         structural: () -> ClassData? = { null },
     ): ClassData {
-        try {
-            return anchored.single(anchor)
-        } catch (_: ResolutionFailure) {
-            // fall through to the structural and builder lookups
-        }
+        anchored.all(listOf(anchor)).singleOrNull()?.let { return it }
         structural()?.let { return it }
         val builders =
             bridge
@@ -354,8 +348,6 @@ object OptionalDexKitResolver {
             ?: throw ResolutionFailure("builder anchor class $name missing")
     }
 
-    // Shape of the account menu features constructor: many parameters, exactly one
-    // ImmutableList, a Runnable and a boolean. Names and strings do not matter.
     private fun structuralFeatures(bridge: DexKitBridge): ClassData? =
         bridge
             .findMethod { matcher { name("<init>") } }
@@ -378,7 +370,6 @@ object OptionalDexKitResolver {
             }.toList()
             .singleOrNull()
 
-    // The custom action holds label text, an icon drawable, a click listener and no role enum.
     private fun structuralAction(
         bridge: DexKitBridge,
         roleHolder: String?,
@@ -403,8 +394,6 @@ object OptionalDexKitResolver {
                     }
             }.singleOrNull()
 
-    // The role enum is the only enum among the parameters of the classes that carry an icon,
-    // a click listener and a label. Its constant names are the faster path while they exist.
     private fun resolveRoleEnum(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
@@ -436,9 +425,11 @@ object OptionalDexKitResolver {
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): String? =
-        runCatching {
+        try {
             actionRoleField(bridge, resolveRoleEnum(bridge, anchored))?.declaredClassName
-        }.getOrNull()
+        } catch (_: ResolutionFailure) {
+            null
+        }
 
     private fun accountFeatureImpl(
         bridge: DexKitBridge,
@@ -593,8 +584,6 @@ object OptionalDexKitResolver {
         )
     }
 
-    // A card supplier holds {int, Object}, maps one Object to an app type, loads a drawable with
-    // (Resources, int, ...) and hands the result a click listener.
     private fun structuralHeaderCardSuppliers(bridge: DexKitBridge): List<ClassData> =
         bridge
             .findClass {
@@ -701,9 +690,6 @@ object OptionalDexKitResolver {
             }
         }
 
-    // The badge is a sealed marker: an empty interface with exactly two implementations, a
-    // final class holding one int and a field-less object. The top bar is the final class with
-    // two fields, one of that interface, and a single two-parameter constructor.
     private fun structuralNotificationBadge(bridge: DexKitBridge): AccountMenuTargets {
         val markers =
             bridge

@@ -6,6 +6,7 @@ import eu.hxreborn.gplayadblock.discovery.FieldRef
 import eu.hxreborn.gplayadblock.discovery.MethodRef
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
+import org.luckypray.dexkit.query.enums.MatchType
 import org.luckypray.dexkit.query.enums.StringMatchType
 import org.luckypray.dexkit.result.ClassData
 import org.luckypray.dexkit.result.FieldData
@@ -23,6 +24,8 @@ object OptionalDexKitResolver {
         "CollapsibleAccountManagementFeatureImpl{commonCards="
     private const val ACCOUNT_ACTION_ANCHOR = "CustomActionSpec{id="
     private const val FEATURES_MIN_PARAMS = 10
+    private const val DEX_MAX_PARAMS = 255
+    private const val ROLE_HOLDER_MIN_PARAMS = 3
     private val FEATURES_BUILDER_STRINGS =
         listOf(" onSlowAccountSwitchingRunnable", "Missing required properties:")
     private val ACTION_BUILDER_STRINGS =
@@ -350,8 +353,12 @@ object OptionalDexKitResolver {
 
     private fun structuralFeatures(bridge: DexKitBridge): ClassData? =
         bridge
-            .findMethod { matcher { name("<init>") } }
-            .asSequence()
+            .findMethod {
+                matcher {
+                    name("<init>")
+                    paramCount(FEATURES_MIN_PARAMS, DEX_MAX_PARAMS)
+                }
+            }.asSequence()
             .filter { method ->
                 val params = method.paramTypeNames
                 params.size >= FEATURES_MIN_PARAMS &&
@@ -403,8 +410,19 @@ object OptionalDexKitResolver {
         } catch (failure: ResolutionFailure) {
             val enums =
                 bridge
-                    .findMethod { matcher { name("<init>") } }
-                    .filter { method ->
+                    .findMethod {
+                        matcher {
+                            name("<init>")
+                            paramCount(ROLE_HOLDER_MIN_PARAMS, DEX_MAX_PARAMS)
+                            declaredClass {
+                                fields {
+                                    add { type("android.graphics.drawable.Drawable") }
+                                    add { type("android.view.View\$OnClickListener") }
+                                    add { type("java.lang.String") }
+                                }
+                            }
+                        }
+                    }.filter { method ->
                         val params = method.paramTypeNames
                         "android.graphics.drawable.Drawable" in params &&
                             "android.view.View\$OnClickListener" in params &&
@@ -592,6 +610,19 @@ object OptionalDexKitResolver {
                         add { type("int") }
                         add { type("java.lang.Object") }
                     }
+                    methods {
+                        add {
+                            paramTypes("java.lang.Object")
+                            invokeMethods {
+                                add {
+                                    modifiers(Modifier.STATIC)
+                                    returnType("android.graphics.drawable.Drawable")
+                                }
+                                add { paramTypes("android.view.View\$OnClickListener") }
+                                matchType(MatchType.Contains)
+                            }
+                        }
+                    }
                 }
             }.filter { type ->
                 type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
@@ -695,10 +726,17 @@ object OptionalDexKitResolver {
             bridge
                 .findClass {
                     matcher {
-                        modifiers(Modifier.INTERFACE)
-                        methodCount(0)
-                        fieldCount(0)
+                        modifiers(Modifier.FINAL)
+                        interfaceCount(1, Int.MAX_VALUE)
+                        fields { add { type("int") } }
                     }
+                }.filter(::isCountBadge)
+                .flatMap(ClassData::interfaces)
+                .distinctBy(ClassData::name)
+                .filter { marker ->
+                    Modifier.isInterface(marker.modifiers) &&
+                        marker.methods.isEmpty() &&
+                        marker.fields.isEmpty()
                 }.filter { marker ->
                     val implementations =
                         bridge.findClass { matcher { addInterface(marker.name) } }

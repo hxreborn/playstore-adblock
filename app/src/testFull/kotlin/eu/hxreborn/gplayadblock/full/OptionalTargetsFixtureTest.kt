@@ -109,23 +109,24 @@ class OptionalTargetsFixtureTest {
     val temporary = TemporaryFolder()
 
     @Test
-    fun `a missing account actions anchor keeps the badge target`() {
+    fun `a stripped account actions anchor falls back to the builder strings`() {
         val targets = accountTargetsWithout("AccountMenuFeatures{deactivatedAccountsFeature=")
-        assertTrue(targets.actionRoleField == null)
+        assertTrue(targets.actionRoleField != null)
         assertTrue(targets.notificationTopBarConstructor != null)
         assertTrue(targets.notificationBadgeTypeName != null)
-        assertTrue(targets.unresolved.any { it.contains("AccountMenuFeatures") })
+        assertTrue(targets.unresolved.isEmpty())
     }
 
     @Test
-    fun `a missing badge anchor keeps account action targets`() {
+    fun `a stripped badge anchor falls back to the structural lookup`() {
         val targets =
             accountTargetsWithout(
                 "NotificationTopBarItemUiContent(notificationIndicatorBadge=",
             )
         assertTrue(targets.actionRoleField != null)
-        assertTrue(targets.notificationTopBarConstructor == null)
-        assertTrue(targets.unresolved.any { it.contains("NotificationTopBarItemUiContent") })
+        assertTrue(targets.notificationTopBarConstructor != null)
+        assertTrue(targets.notificationBadgeTypeName != null)
+        assertTrue(targets.unresolved.isEmpty())
     }
 
     private fun accountTargetsWithout(anchor: String): AccountMenuTargets {

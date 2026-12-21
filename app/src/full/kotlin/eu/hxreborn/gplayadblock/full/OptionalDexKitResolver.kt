@@ -22,6 +22,11 @@ object OptionalDexKitResolver {
     private const val ACCOUNT_FEATURE_ANCHOR =
         "CollapsibleAccountManagementFeatureImpl{commonCards="
     private const val ACCOUNT_ACTION_ANCHOR = "CustomActionSpec{id="
+    private const val FEATURES_MIN_PARAMS = 10
+    private val FEATURES_BUILDER_STRINGS =
+        listOf(" onSlowAccountSwitchingRunnable", "Missing required properties:")
+    private val ACTION_BUILDER_STRINGS =
+        listOf(" trailingTextLiveData", "Missing required properties:")
     private const val HEADER_CARD_ANCHOR = "PurchaseReadyPersistentReminder"
     private const val APP_RESOURCE_PACKAGE = 0x7f
     private const val MANAGE_LIST_ANCHOR = "VerticalScrollerUiModelContent(itemList="
@@ -312,15 +317,172 @@ object OptionalDexKitResolver {
         fun all(strings: List<String>): List<ClassData> = found[strings].orEmpty()
     }
 
+    // R8 in Play Store 55 stripped toString() from these AutoValue classes, but their
+    // builders keep unique strings, so fall back to the class a builder method returns.
+    private fun anchoredOrBuilt(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+        anchor: String,
+        builderStrings: List<String>,
+        structural: () -> ClassData? = { null },
+    ): ClassData {
+        try {
+            return anchored.single(anchor)
+        } catch (_: ResolutionFailure) {
+            // fall through to the structural and builder lookups
+        }
+        structural()?.let { return it }
+        val builders =
+            bridge
+                .findMethod { matcher { usingStrings(builderStrings) } }
+                .mapNotNull { method -> method.returnTypeName }
+                .distinct()
+        val name =
+            builders.singleOrNull()
+                ?: throw ResolutionFailure(
+                    "builder anchor '${builderStrings.joinToString()}' returns=${builders.size}",
+                )
+        return bridge.getClassData(name)
+            ?: throw ResolutionFailure("builder anchor class $name missing")
+    }
+
+    // Shape of the account menu features constructor: many parameters, exactly one
+    // ImmutableList, a Runnable and a boolean. Names and strings do not matter.
+    private fun structuralFeatures(bridge: DexKitBridge): ClassData? =
+        bridge
+            .findMethod { matcher { name("<init>") } }
+            .asSequence()
+            .filter { method ->
+                val params = method.paramTypeNames
+                params.size >= FEATURES_MIN_PARAMS &&
+                    "java.lang.Runnable" in params &&
+                    "boolean" in params
+            }.mapNotNull { method -> method.declaredClass }
+            .distinctBy(ClassData::name)
+            .filter { type ->
+                type.methods.filter(MethodData::isConstructor).any { ctor ->
+                    ctor.paramTypeNames
+                        .filterNot(primitiveTypes::contains)
+                        .distinct()
+                        .mapNotNull(bridge::getClassData)
+                        .count(::isImmutableList) == 1
+                }
+            }.toList()
+            .singleOrNull()
+
+    // The custom action holds label text, an icon drawable, a click listener and no role enum.
+    private fun structuralAction(
+        bridge: DexKitBridge,
+        roleHolder: String?,
+    ): ClassData? =
+        bridge
+            .findClass {
+                matcher {
+                    fields {
+                        add { type("android.graphics.drawable.Drawable") }
+                        add { type("android.view.View\$OnClickListener") }
+                        add { type("java.lang.String") }
+                    }
+                }
+            }.filter { type ->
+                type.name != roleHolder &&
+                    Modifier.isFinal(type.modifiers) &&
+                    type.methods.any { method ->
+                        Modifier.isStatic(method.modifiers) &&
+                            method.paramCount == 0 &&
+                            method.returnTypeName != type.name &&
+                            !method.returnTypeName.startsWith("java.")
+                    }
+            }.singleOrNull()
+
+    // The role enum is the only enum among the parameters of the classes that carry an icon,
+    // a click listener and a label. Its constant names are the faster path while they exist.
+    private fun resolveRoleEnum(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): ClassData {
+        try {
+            return anchored.single(*accountRoleAnchors.toTypedArray())
+        } catch (failure: ResolutionFailure) {
+            val enums =
+                bridge
+                    .findMethod { matcher { name("<init>") } }
+                    .filter { method ->
+                        val params = method.paramTypeNames
+                        "android.graphics.drawable.Drawable" in params &&
+                            "android.view.View\$OnClickListener" in params &&
+                            "java.lang.String" in params
+                    }.flatMap(MethodData::paramTypeNames)
+                    .distinct()
+                    .filterNot(primitiveTypes::contains)
+                    .mapNotNull(bridge::getClassData)
+                    .filter { type -> type.superClass?.name == "java.lang.Enum" }
+            return enums.singleOrNull()
+                ?: throw ResolutionFailure(
+                    "${failure.message}; structural role enums=${enums.size}",
+                )
+        }
+    }
+
+    private fun roleHolderName(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): String? =
+        runCatching {
+            actionRoleField(bridge, resolveRoleEnum(bridge, anchored))?.declaredClassName
+        }.getOrNull()
+
+    private fun accountFeatureImpl(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): ClassData {
+        try {
+            return anchored.single(ACCOUNT_FEATURE_ANCHOR)
+        } catch (_: ResolutionFailure) {
+            val features =
+                anchoredOrBuilt(
+                    bridge,
+                    anchored,
+                    ACCOUNT_FEATURES_ANCHOR,
+                    FEATURES_BUILDER_STRINGS,
+                ) { structuralFeatures(bridge) }
+            val candidates =
+                features.methods
+                    .filter(MethodData::isConstructor)
+                    .flatMap(MethodData::paramTypeNames)
+                    .distinct()
+                    .filterNot(primitiveTypes::contains)
+                    .mapNotNull(bridge::getClassData)
+                    .filter { type ->
+                        Modifier.isAbstract(type.modifiers) && !isImmutableList(type)
+                    }.flatMap { parent ->
+                        bridge.findClass { matcher { superClass(parent.name) } }
+                    }.filter { type ->
+                        type.fields.any { field ->
+                            !Modifier.isStatic(field.modifiers) &&
+                                bridge.getClassData(field.typeName)?.let(::isImmutableList) == true
+                        } &&
+                            type.methods.any { method ->
+                                !method.isConstructor &&
+                                    !Modifier.isStatic(method.modifiers) &&
+                                    method.paramCount == 0 &&
+                                    method.returnType?.let(::isImmutableList) == true
+                            }
+                    }.distinctBy(ClassData::name)
+            return candidates.singleOrNull()
+                ?: throw ResolutionFailure("account feature impl candidates=${candidates.size}")
+        }
+    }
+
     private fun resolveAccountMenu(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): AccountMenuTargets {
         val actions = attempt("account actions") { resolveAccountActions(bridge, anchored) }
-        val badge = attempt("notification badge") { resolveNotificationBadge(anchored) }
+        val badge = attempt("notification badge") { resolveNotificationBadge(bridge, anchored) }
         val labeledActions =
             attempt("labeled account actions") { resolveLabeledActions(bridge, anchored) }
-        val headerCards = attempt("account header cards") { resolveHeaderCards(anchored) }
+        val headerCards = attempt("account header cards") { resolveHeaderCards(bridge, anchored) }
         val targets = actions.success() as? AccountMenuTargets ?: AccountMenuTargets()
         val notification = badge.success() as? AccountMenuTargets
         val results =
@@ -350,7 +512,13 @@ object OptionalDexKitResolver {
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): AccountMenuTargets {
-        val featuresClass = anchored.single(ACCOUNT_FEATURES_ANCHOR)
+        val featuresClass =
+            anchoredOrBuilt(
+                bridge,
+                anchored,
+                ACCOUNT_FEATURES_ANCHOR,
+                FEATURES_BUILDER_STRINGS,
+            ) { structuralFeatures(bridge) }
         val immutableLists =
             featuresClass.methods
                 .filter(MethodData::isConstructor)
@@ -362,7 +530,7 @@ object OptionalDexKitResolver {
         val immutableList =
             immutableLists.singleOrNull()
                 ?: throw ResolutionFailure("account immutable lists=${immutableLists.size}")
-        val roleEnum = anchored.single(*accountRoleAnchors.toTypedArray())
+        val roleEnum = resolveRoleEnum(bridge, anchored)
         if (roleEnum.superClass?.name != "java.lang.Enum") {
             throw ResolutionFailure("account role class ${roleEnum.name} is not an enum")
         }
@@ -379,8 +547,14 @@ object OptionalDexKitResolver {
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): LabeledActionTargets {
-        val feature = anchored.single(ACCOUNT_FEATURE_ANCHOR)
-        val action = anchored.single(ACCOUNT_ACTION_ANCHOR)
+        val action =
+            anchoredOrBuilt(
+                bridge,
+                anchored,
+                ACCOUNT_ACTION_ANCHOR,
+                ACTION_BUILDER_STRINGS,
+            ) { structuralAction(bridge, roleHolderName(bridge, anchored)) }
+        val feature = accountFeatureImpl(bridge, anchored)
         val accessors =
             feature.methods.filter { method ->
                 !method.isConstructor &&
@@ -411,13 +585,49 @@ object OptionalDexKitResolver {
         )
     }
 
-    private fun resolveHeaderCards(anchored: AnchoredClasses): HeaderCardTargets {
+    // A card supplier holds {int, Object}, maps one Object to an app type, loads a drawable with
+    // (Resources, int, ...) and hands the result a click listener.
+    private fun structuralHeaderCardSuppliers(bridge: DexKitBridge): List<ClassData> =
+        bridge
+            .findClass {
+                matcher {
+                    fields {
+                        add { type("int") }
+                        add { type("java.lang.Object") }
+                    }
+                }
+            }.filter { type ->
+                type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
+                    type.methods.any { method ->
+                        !method.isConstructor &&
+                            !Modifier.isStatic(method.modifiers) &&
+                            method.paramTypeNames == listOf("java.lang.Object") &&
+                            method.invokes.any { callee ->
+                                Modifier.isStatic(callee.modifiers) &&
+                                    callee.paramTypeNames.take(2) ==
+                                    listOf("android.content.res.Resources", "int") &&
+                                    callee.returnTypeName == "android.graphics.drawable.Drawable"
+                            } &&
+                            method.invokes.any { callee ->
+                                callee.paramTypeNames ==
+                                    listOf("android.view.View\$OnClickListener")
+                            }
+                    }
+            }
+
+    private fun resolveHeaderCards(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): HeaderCardTargets {
+        val byShape = { candidate: ClassData ->
+            candidate.fields
+                .filterNot { field -> Modifier.isStatic(field.modifiers) }
+                .map(FieldData::typeName)
+                .sorted() == listOf("int", "java.lang.Object")
+        }
         val suppliers =
-            anchored.all(listOf(HEADER_CARD_ANCHOR)).filter { candidate ->
-                candidate.fields
-                    .filterNot { field -> Modifier.isStatic(field.modifiers) }
-                    .map(FieldData::typeName)
-                    .sorted() == listOf("int", "java.lang.Object")
+            anchored.all(listOf(HEADER_CARD_ANCHOR)).filter(byShape).ifEmpty {
+                structuralHeaderCardSuppliers(bridge)
             }
         val supplier =
             suppliers.singleOrNull()
@@ -452,7 +662,7 @@ object OptionalDexKitResolver {
             Modifier.isStatic(method.modifiers) &&
                 method.returnTypeName == candidate.name &&
                 method.paramTypeNames == listOf("java.util.Collection")
-        }
+        } && candidate.interfaces.any { it.name == "java.util.List" }
 
     @OptIn(DexKitExperimentalApi::class)
     private fun adjacentResourcePairs(method: MethodData): List<ResourcePair> =
@@ -469,7 +679,84 @@ object OptionalDexKitResolver {
 
     private fun isAppResource(value: Int): Boolean = value ushr 24 == APP_RESOURCE_PACKAGE
 
-    private fun resolveNotificationBadge(anchored: AnchoredClasses): AccountMenuTargets {
+    private fun resolveNotificationBadge(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): AccountMenuTargets =
+        try {
+            resolveNotificationBadgeByAnchor(anchored)
+        } catch (failure: ResolutionFailure) {
+            try {
+                structuralNotificationBadge(bridge)
+            } catch (_: ResolutionFailure) {
+                throw failure
+            }
+        }
+
+    // The badge is a sealed marker: an empty interface with exactly two implementations, a
+    // final class holding one int and a field-less object. The top bar is the final class with
+    // two fields, one of that interface, and a single two-parameter constructor.
+    private fun structuralNotificationBadge(bridge: DexKitBridge): AccountMenuTargets {
+        val markers =
+            bridge
+                .findClass {
+                    matcher {
+                        modifiers(Modifier.INTERFACE)
+                        methodCount(0)
+                        fieldCount(0)
+                    }
+                }.filter { marker ->
+                    val implementations =
+                        bridge.findClass { matcher { addInterface(marker.name) } }
+                    implementations.size == 2 &&
+                        implementations.any(::isCountBadge) &&
+                        implementations.any(::isObjectBadge)
+                }
+        val topBars =
+            markers.flatMap { marker ->
+                bridge
+                    .findClass {
+                        matcher {
+                            fields {
+                                add {
+                                    type(
+                                        marker.name,
+                                        StringMatchType.Equals,
+                                        false,
+                                    )
+                                }
+                            }
+                        }
+                    }.filter { type ->
+                        Modifier.isFinal(type.modifiers) &&
+                            type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
+                            type.methods.count(MethodData::isConstructor) == 1 &&
+                            type.methods.single(MethodData::isConstructor).paramCount == 2
+                    }.map { type -> type to marker }
+            }
+        val (topBar, marker) =
+            topBars.singleOrNull()
+                ?: throw ResolutionFailure(
+                    "notification top bar structural candidates=${topBars.size}",
+                )
+        return AccountMenuTargets(
+            notificationTopBarConstructor =
+                topBar.methods.single(MethodData::isConstructor).toConstructorRef(),
+            notificationBadgeTypeName = marker.name,
+        )
+    }
+
+    private fun isCountBadge(type: ClassData): Boolean {
+        val instanceFields = type.fields.filterNot { Modifier.isStatic(it.modifiers) }
+        return Modifier.isFinal(type.modifiers) &&
+            instanceFields.map(FieldData::typeName) == listOf("int")
+    }
+
+    private fun isObjectBadge(type: ClassData): Boolean =
+        type.fields.none { !Modifier.isStatic(it.modifiers) } &&
+            type.fields.any { Modifier.isStatic(it.modifiers) && it.typeName == type.name }
+
+    private fun resolveNotificationBadgeByAnchor(anchored: AnchoredClasses): AccountMenuTargets {
         val topBar = anchored.single(NOTIFICATION_TOP_BAR_ANCHOR)
         val hashCode =
             topBar.methods.singleOrNull { method ->

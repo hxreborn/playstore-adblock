@@ -54,6 +54,8 @@ function attribute(commit) {
   return { ...commit, subject: `${commit.subject ?? commit.header} by ${joinLabels(people.map((person) => person.label))}` };
 }
 
+const TELEGRAM_CHANNEL_LINE =
+  "📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.";
 const SKIP_CI_TAG = /\s*\[skip ci\]\s*$/i;
 
 function withoutSkipCi(commit) {
@@ -111,7 +113,6 @@ module.exports = {
     }],
     ["@semantic-release/exec", {
       prepareCmd: "bash .github/semantic-release-prepare.sh ${nextRelease.version}",
-      generateNotesCmd: "printf '\\n---\\n\\n📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.\\n'",
     }],
     "@semantic-release/changelog",
     ["@semantic-release/git", {
@@ -120,6 +121,7 @@ module.exports = {
     }],
     ["@semantic-release/github", {
       successCommentCondition: "<% return !branch.prerelease; %>",
+      releaseBodyTemplate: `<%= nextRelease.notes %>\n\n---\n\n${TELEGRAM_CHANNEL_LINE}\n`,
       assets: [
         "playstore-adblock-v*-core-arm64-v8a.apk",
         "playstore-adblock-v*-full-arm64-v8a.apk",

@@ -1,6 +1,6 @@
 const contributors = require("./settings/contributors/contributors.json");
 
-const ATTRIBUTE_OWNER_ONLY_ENTRIES = false;
+const ATTRIBUTE_OWNER_ONLY_ENTRIES = true;
 
 const ownerLogin = contributors.find((contributor) => contributor.owner).login;
 const knownLogins = new Map(contributors.map((contributor) => [contributor.login.toLowerCase(), contributor.login]));

@@ -6,6 +6,7 @@ import eu.hxreborn.gplayadblock.discovery.FieldRef
 import eu.hxreborn.gplayadblock.discovery.MethodRef
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
+import org.luckypray.dexkit.query.enums.MatchType
 import org.luckypray.dexkit.query.enums.StringMatchType
 import org.luckypray.dexkit.result.ClassData
 import org.luckypray.dexkit.result.FieldData
@@ -22,6 +23,9 @@ object OptionalDexKitResolver {
     private const val ACCOUNT_FEATURE_ANCHOR =
         "CollapsibleAccountManagementFeatureImpl{commonCards="
     private const val ACCOUNT_ACTION_ANCHOR = "CustomActionSpec{id="
+    private const val FEATURES_MIN_PARAMS = 10
+    private const val DEX_MAX_PARAMS = 255
+    private const val ROLE_HOLDER_MIN_PARAMS = 3
     private val FEATURES_BUILDER_STRINGS =
         listOf(" onSlowAccountSwitchingRunnable", "Missing required properties:")
     private val ACTION_BUILDER_STRINGS =
@@ -329,8 +333,10 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
         anchor: String,
         builderStrings: List<String>,
+        structural: () -> ClassData? = { null },
     ): ClassData {
         anchored.all(listOf(anchor)).singleOrNull()?.let { return it }
+        structural()?.let { return it }
         val builders =
             bridge
                 .findMethod { matcher { usingStrings(builderStrings) } }
@@ -345,38 +351,144 @@ object OptionalDexKitResolver {
             ?: throw ResolutionFailure("builder anchor class $name missing")
     }
 
+    private fun structuralFeatures(bridge: DexKitBridge): ClassData? =
+        bridge
+            .findMethod {
+                matcher {
+                    name("<init>")
+                    paramCount(FEATURES_MIN_PARAMS, DEX_MAX_PARAMS)
+                }
+            }.asSequence()
+            .filter { method ->
+                val params = method.paramTypeNames
+                params.size >= FEATURES_MIN_PARAMS &&
+                    "java.lang.Runnable" in params &&
+                    "boolean" in params
+            }.mapNotNull { method -> method.declaredClass }
+            .distinctBy(ClassData::name)
+            .filter { type ->
+                type.methods.filter(MethodData::isConstructor).any { ctor ->
+                    ctor.paramTypeNames
+                        .filterNot(primitiveTypes::contains)
+                        .distinct()
+                        .mapNotNull(bridge::getClassData)
+                        .count(::isImmutableList) == 1
+                }
+            }.toList()
+            .singleOrNull()
+
+    private fun structuralAction(
+        bridge: DexKitBridge,
+        roleHolder: String?,
+    ): ClassData? =
+        bridge
+            .findClass {
+                matcher {
+                    fields {
+                        add { type("android.graphics.drawable.Drawable") }
+                        add { type("android.view.View\$OnClickListener") }
+                        add { type("java.lang.String") }
+                    }
+                }
+            }.filter { type ->
+                type.name != roleHolder &&
+                    Modifier.isFinal(type.modifiers) &&
+                    type.methods.any { method ->
+                        Modifier.isStatic(method.modifiers) &&
+                            method.paramCount == 0 &&
+                            method.returnTypeName != type.name &&
+                            !method.returnTypeName.startsWith("java.")
+                    }
+            }.singleOrNull()
+
+    private fun resolveRoleEnum(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): ClassData {
+        try {
+            return anchored.single(*accountRoleAnchors.toTypedArray())
+        } catch (failure: ResolutionFailure) {
+            val enums =
+                bridge
+                    .findMethod {
+                        matcher {
+                            name("<init>")
+                            paramCount(ROLE_HOLDER_MIN_PARAMS, DEX_MAX_PARAMS)
+                            declaredClass {
+                                fields {
+                                    add { type("android.graphics.drawable.Drawable") }
+                                    add { type("android.view.View\$OnClickListener") }
+                                    add { type("java.lang.String") }
+                                }
+                            }
+                        }
+                    }.filter { method ->
+                        val params = method.paramTypeNames
+                        "android.graphics.drawable.Drawable" in params &&
+                            "android.view.View\$OnClickListener" in params &&
+                            "java.lang.String" in params
+                    }.flatMap(MethodData::paramTypeNames)
+                    .distinct()
+                    .filterNot(primitiveTypes::contains)
+                    .mapNotNull(bridge::getClassData)
+                    .filter { type -> type.superClass?.name == "java.lang.Enum" }
+            return enums.singleOrNull()
+                ?: throw ResolutionFailure(
+                    "${failure.message}; structural role enums=${enums.size}",
+                )
+        }
+    }
+
+    private fun roleHolderName(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): String? =
+        try {
+            actionRoleField(bridge, resolveRoleEnum(bridge, anchored))?.declaredClassName
+        } catch (_: ResolutionFailure) {
+            null
+        }
+
     private fun accountFeatureImpl(
         bridge: DexKitBridge,
         anchored: AnchoredClasses,
     ): ClassData {
-        anchored.all(listOf(ACCOUNT_FEATURE_ANCHOR)).singleOrNull()?.let { return it }
-        val features =
-            anchoredOrBuilt(bridge, anchored, ACCOUNT_FEATURES_ANCHOR, FEATURES_BUILDER_STRINGS)
-        val candidates =
-            features.methods
-                .filter(MethodData::isConstructor)
-                .flatMap(MethodData::paramTypeNames)
-                .distinct()
-                .filterNot(primitiveTypes::contains)
-                .mapNotNull(bridge::getClassData)
-                .filter { type ->
-                    Modifier.isAbstract(type.modifiers) && !isImmutableList(type)
-                }.flatMap { parent ->
-                    bridge.findClass { matcher { superClass(parent.name) } }
-                }.filter { type ->
-                    type.fields.any { field ->
-                        !Modifier.isStatic(field.modifiers) &&
-                            bridge.getClassData(field.typeName)?.let(::isImmutableList) == true
-                    } &&
-                        type.methods.any { method ->
-                            !method.isConstructor &&
-                                !Modifier.isStatic(method.modifiers) &&
-                                method.paramCount == 0 &&
-                                method.returnType?.let(::isImmutableList) == true
-                        }
-                }.distinctBy(ClassData::name)
-        return candidates.singleOrNull()
-            ?: throw ResolutionFailure("account feature impl candidates=${candidates.size}")
+        try {
+            return anchored.single(ACCOUNT_FEATURE_ANCHOR)
+        } catch (_: ResolutionFailure) {
+            val features =
+                anchoredOrBuilt(
+                    bridge,
+                    anchored,
+                    ACCOUNT_FEATURES_ANCHOR,
+                    FEATURES_BUILDER_STRINGS,
+                ) { structuralFeatures(bridge) }
+            val candidates =
+                features.methods
+                    .filter(MethodData::isConstructor)
+                    .flatMap(MethodData::paramTypeNames)
+                    .distinct()
+                    .filterNot(primitiveTypes::contains)
+                    .mapNotNull(bridge::getClassData)
+                    .filter { type ->
+                        Modifier.isAbstract(type.modifiers) && !isImmutableList(type)
+                    }.flatMap { parent ->
+                        bridge.findClass { matcher { superClass(parent.name) } }
+                    }.filter { type ->
+                        type.fields.any { field ->
+                            !Modifier.isStatic(field.modifiers) &&
+                                bridge.getClassData(field.typeName)?.let(::isImmutableList) == true
+                        } &&
+                            type.methods.any { method ->
+                                !method.isConstructor &&
+                                    !Modifier.isStatic(method.modifiers) &&
+                                    method.paramCount == 0 &&
+                                    method.returnType?.let(::isImmutableList) == true
+                            }
+                    }.distinctBy(ClassData::name)
+            return candidates.singleOrNull()
+                ?: throw ResolutionFailure("account feature impl candidates=${candidates.size}")
+        }
     }
 
     private fun resolveAccountMenu(
@@ -384,10 +496,10 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
     ): AccountMenuTargets {
         val actions = attempt("account actions") { resolveAccountActions(bridge, anchored) }
-        val badge = attempt("notification badge") { resolveNotificationBadge(anchored) }
+        val badge = attempt("notification badge") { resolveNotificationBadge(bridge, anchored) }
         val labeledActions =
             attempt("labeled account actions") { resolveLabeledActions(bridge, anchored) }
-        val headerCards = attempt("account header cards") { resolveHeaderCards(anchored) }
+        val headerCards = attempt("account header cards") { resolveHeaderCards(bridge, anchored) }
         val targets = actions.success() as? AccountMenuTargets ?: AccountMenuTargets()
         val notification = badge.success() as? AccountMenuTargets
         val results =
@@ -418,7 +530,12 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
     ): AccountMenuTargets {
         val featuresClass =
-            anchoredOrBuilt(bridge, anchored, ACCOUNT_FEATURES_ANCHOR, FEATURES_BUILDER_STRINGS)
+            anchoredOrBuilt(
+                bridge,
+                anchored,
+                ACCOUNT_FEATURES_ANCHOR,
+                FEATURES_BUILDER_STRINGS,
+            ) { structuralFeatures(bridge) }
         val immutableLists =
             featuresClass.methods
                 .filter(MethodData::isConstructor)
@@ -430,7 +547,7 @@ object OptionalDexKitResolver {
         val immutableList =
             immutableLists.singleOrNull()
                 ?: throw ResolutionFailure("account immutable lists=${immutableLists.size}")
-        val roleEnum = anchored.single(*accountRoleAnchors.toTypedArray())
+        val roleEnum = resolveRoleEnum(bridge, anchored)
         if (roleEnum.superClass?.name != "java.lang.Enum") {
             throw ResolutionFailure("account role class ${roleEnum.name} is not an enum")
         }
@@ -448,7 +565,12 @@ object OptionalDexKitResolver {
         anchored: AnchoredClasses,
     ): LabeledActionTargets {
         val action =
-            anchoredOrBuilt(bridge, anchored, ACCOUNT_ACTION_ANCHOR, ACTION_BUILDER_STRINGS)
+            anchoredOrBuilt(
+                bridge,
+                anchored,
+                ACCOUNT_ACTION_ANCHOR,
+                ACTION_BUILDER_STRINGS,
+            ) { structuralAction(bridge, roleHolderName(bridge, anchored)) }
         val feature = accountFeatureImpl(bridge, anchored)
         val accessors =
             feature.methods.filter { method ->
@@ -480,13 +602,60 @@ object OptionalDexKitResolver {
         )
     }
 
-    private fun resolveHeaderCards(anchored: AnchoredClasses): HeaderCardTargets {
+    private fun structuralHeaderCardSuppliers(bridge: DexKitBridge): List<ClassData> =
+        bridge
+            .findClass {
+                matcher {
+                    fields {
+                        add { type("int") }
+                        add { type("java.lang.Object") }
+                    }
+                    methods {
+                        add {
+                            paramTypes("java.lang.Object")
+                            invokeMethods {
+                                add {
+                                    modifiers(Modifier.STATIC)
+                                    returnType("android.graphics.drawable.Drawable")
+                                }
+                                add { paramTypes("android.view.View\$OnClickListener") }
+                                matchType(MatchType.Contains)
+                            }
+                        }
+                    }
+                }
+            }.filter { type ->
+                type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
+                    type.methods.any { method ->
+                        !method.isConstructor &&
+                            !Modifier.isStatic(method.modifiers) &&
+                            method.paramTypeNames == listOf("java.lang.Object") &&
+                            method.invokes.any { callee ->
+                                Modifier.isStatic(callee.modifiers) &&
+                                    callee.paramTypeNames.take(2) ==
+                                    listOf("android.content.res.Resources", "int") &&
+                                    callee.returnTypeName == "android.graphics.drawable.Drawable"
+                            } &&
+                            method.invokes.any { callee ->
+                                callee.paramTypeNames ==
+                                    listOf("android.view.View\$OnClickListener")
+                            }
+                    }
+            }
+
+    private fun resolveHeaderCards(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): HeaderCardTargets {
+        val byShape = { candidate: ClassData ->
+            candidate.fields
+                .filterNot { field -> Modifier.isStatic(field.modifiers) }
+                .map(FieldData::typeName)
+                .sorted() == listOf("int", "java.lang.Object")
+        }
         val suppliers =
-            anchored.all(listOf(HEADER_CARD_ANCHOR)).filter { candidate ->
-                candidate.fields
-                    .filterNot { field -> Modifier.isStatic(field.modifiers) }
-                    .map(FieldData::typeName)
-                    .sorted() == listOf("int", "java.lang.Object")
+            anchored.all(listOf(HEADER_CARD_ANCHOR)).filter(byShape).ifEmpty {
+                structuralHeaderCardSuppliers(bridge)
             }
         val supplier =
             suppliers.singleOrNull()
@@ -538,7 +707,91 @@ object OptionalDexKitResolver {
 
     private fun isAppResource(value: Int): Boolean = value ushr 24 == APP_RESOURCE_PACKAGE
 
-    private fun resolveNotificationBadge(anchored: AnchoredClasses): AccountMenuTargets {
+    private fun resolveNotificationBadge(
+        bridge: DexKitBridge,
+        anchored: AnchoredClasses,
+    ): AccountMenuTargets =
+        try {
+            resolveNotificationBadgeByAnchor(anchored)
+        } catch (failure: ResolutionFailure) {
+            try {
+                structuralNotificationBadge(bridge)
+            } catch (_: ResolutionFailure) {
+                throw failure
+            }
+        }
+
+    private fun structuralNotificationBadge(bridge: DexKitBridge): AccountMenuTargets {
+        val markers =
+            bridge
+                .findClass {
+                    matcher {
+                        modifiers(Modifier.FINAL)
+                        interfaceCount(1, Int.MAX_VALUE)
+                        fields { add { type("int") } }
+                    }
+                }.filter(::isCountBadge)
+                .flatMap(ClassData::interfaces)
+                .distinctBy(ClassData::name)
+                .filter { marker ->
+                    Modifier.isInterface(marker.modifiers) &&
+                        marker.methods.isEmpty() &&
+                        marker.fields.isEmpty()
+                }.filter { marker ->
+                    val implementations =
+                        bridge.findClass { matcher { addInterface(marker.name) } }
+                    implementations.size == 2 &&
+                        implementations.any(::isCountBadge) &&
+                        implementations.any(::isObjectBadge)
+                }
+        val topBars =
+            markers.flatMap { marker ->
+                bridge
+                    .findClass {
+                        matcher {
+                            fields {
+                                add {
+                                    type(
+                                        marker.name,
+                                        StringMatchType.Equals,
+                                        false,
+                                    )
+                                }
+                            }
+                        }
+                    }.filter { type ->
+                        Modifier.isFinal(type.modifiers) &&
+                            type.fields.count { !Modifier.isStatic(it.modifiers) } == 2 &&
+                            type.methods.count(MethodData::isConstructor) == 1 &&
+                            type.methods.single(MethodData::isConstructor).let { ctor ->
+                                ctor.paramCount == 2 &&
+                                    ctor.paramTypeNames.count { it == marker.name } == 1
+                            }
+                    }.map { type -> type to marker }
+            }
+        val (topBar, marker) =
+            topBars.singleOrNull()
+                ?: throw ResolutionFailure(
+                    "notification top bar structural candidates=${topBars.size}",
+                )
+        return AccountMenuTargets(
+            notificationTopBarConstructor =
+                topBar.methods.single(MethodData::isConstructor).toConstructorRef(),
+            notificationBadgeTypeName = marker.name,
+        )
+    }
+
+    private fun isCountBadge(type: ClassData): Boolean {
+        val instanceFields = type.fields.filterNot { Modifier.isStatic(it.modifiers) }
+        return Modifier.isFinal(type.modifiers) &&
+            instanceFields.map(FieldData::typeName) == listOf("int")
+    }
+
+    private fun isObjectBadge(type: ClassData): Boolean =
+        type.fields.none { !Modifier.isStatic(it.modifiers) } &&
+            type.fields.any { Modifier.isStatic(it.modifiers) && it.typeName == type.name }
+
+    private fun resolveNotificationBadgeByAnchor(anchored: AnchoredClasses): AccountMenuTargets {
         val topBar = anchored.single(NOTIFICATION_TOP_BAR_ANCHOR)
         val hashCode =
             topBar.methods.singleOrNull { method ->

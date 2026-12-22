@@ -118,14 +118,21 @@ class OptionalTargetsFixtureTest {
     }
 
     @Test
-    fun `a missing badge anchor keeps account action targets`() {
+    fun `a stripped badge anchor falls back to the structural lookup`() {
         val targets =
             accountTargetsWithout(
                 "NotificationTopBarItemUiContent(notificationIndicatorBadge=",
             )
         assertTrue(targets.actionRoleField != null)
-        assertTrue(targets.notificationTopBarConstructor == null)
-        assertTrue(targets.unresolved.any { it.contains("NotificationTopBarItemUiContent") })
+        assertTrue(targets.notificationTopBarConstructor != null)
+        assertTrue(targets.notificationBadgeTypeName != null)
+        assertEquals(
+            1,
+            targets.notificationTopBarConstructor?.paramTypeNames?.count {
+                it == targets.notificationBadgeTypeName
+            },
+        )
+        assertTrue(targets.unresolved.isEmpty())
     }
 
     private fun accountTargetsWithout(anchor: String): AccountMenuTargets {

@@ -56,6 +56,7 @@ function attribute(commit) {
 
 const TELEGRAM_CHANNEL_LINE =
   "📣 [Telegram Updates channel](https://t.me/PlayStoreAdblock) for new Play Store version checks and release notices.";
+const LINKED_MENTION = /\[(@[\w-]+)\]\(https:\/\/github\.com\/[\w-]+\)/g;
 const SKIP_CI_TAG = /\s*\[skip ci\]\s*$/i;
 
 function withoutSkipCi(commit) {
@@ -121,7 +122,7 @@ module.exports = {
     }],
     ["@semantic-release/github", {
       successCommentCondition: "<% return !branch.prerelease; %>",
-      releaseBodyTemplate: `<%= nextRelease.notes %>\n\n---\n\n${TELEGRAM_CHANNEL_LINE}\n`,
+      releaseBodyTemplate: `<%= nextRelease.notes.replace(${LINKED_MENTION}, "$1") %>\n\n---\n\n${TELEGRAM_CHANNEL_LINE}\n`,
       assets: [
         "gplay-adblock-v*-core-arm64-v8a.apk",
         "gplay-adblock-v*-full-arm64-v8a.apk",

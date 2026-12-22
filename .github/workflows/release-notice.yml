@@ -77,7 +77,7 @@ jobs:
           }
 
           inline_markdown() {
-            sed -E 's|\[([^]]*)\]\(([^)]*)\)|<a href="\2">\1</a>|g; s|`([^`]*)`|<code>\1</code>|g'
+            sed -E 's|\[([^]]*)\]\(([^)]*)\)|<a href="\2">\1</a>|g; s|`([^`]*)`|<code>\1</code>|g; s#(^|[ (])@([A-Za-z0-9-]+)#\1<a href="https://github.com/\2">@\2</a>#g'
           }
 
           first_line="${BODY%%$'\n'*}"

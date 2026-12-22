@@ -10,10 +10,10 @@ import check_release_assets as release
 
 class CheckReleaseAssetsTest(unittest.TestCase):
     version = "2.0.0"
-    core = "playstore-adblock-v2.0.0-core-arm64-v8a.apk"
-    full = "playstore-adblock-v2.0.0-full-arm64-v8a.apk"
+    core = "gplay-adblock-v2.0.0-core-arm64-v8a.apk"
+    full = "gplay-adblock-v2.0.0-full-arm64-v8a.apk"
     legacy = "playstore-adblock-v2.0.0-arm64-v8a.apk"
-    sums = "playstore-adblock-v2.0.0-SHA256SUMS.txt"
+    sums = "gplay-adblock-v2.0.0-SHA256SUMS.txt"
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -29,6 +29,15 @@ class CheckReleaseAssetsTest(unittest.TestCase):
 
     def test_both_named_apks_and_their_manifest_are_selected(self):
         self.assertEqual(self.assets, release.expected_assets(self.version, self.assets + ["notes.txt"]))
+
+    def test_both_apks_under_the_previous_name_are_selected(self):
+        previous = [name.replace("gplay-", "playstore-", 1) for name in self.assets]
+        self.assertEqual(previous, release.expected_assets(self.version, previous))
+
+    def test_apks_mixing_both_names_are_refused(self):
+        mixed = [self.core.replace("gplay-", "playstore-", 1), self.full, self.sums]
+        with self.assertRaises(ValueError):
+            release.expected_assets(self.version, mixed)
 
     def test_a_historical_single_apk_is_selected(self):
         self.assertEqual([self.legacy], release.expected_assets(self.version, [self.legacy]))

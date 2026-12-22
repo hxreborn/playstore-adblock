@@ -18,7 +18,7 @@ sed -i "s/^version\.code=.*/version.code=$CODE/" gradle.properties
 python3 scripts/update_contributors.py
 
 rm -rf app/build/outputs/apk app/build/outputs/mapping
-rm -f playstore-adblock-v*.apk playstore-adblock-v*-SHA256SUMS.txt
+rm -f gplay-adblock-v*.apk gplay-adblock-v*-SHA256SUMS.txt
 ./gradlew --no-daemon :app:ktlintCheck :settings:ktlintCheck \
   :app:testCoreDebugUnitTest :app:testFullDebugUnitTest :settings:testDebugUnitTest \
   :app:lintCoreRelease :app:lintFullRelease :app:assembleCoreRelease :app:assembleFullRelease \
@@ -37,10 +37,10 @@ for FLAVOR in core full; do
   [[ -f "$APK" ]] || { echo "missing signed $FLAVOR release APK at $APK" >&2; exit 1; }
   python3 tools/check_module_apk.py --flavor "$FLAVOR" --release \
     --mapping "app/build/outputs/mapping/${FLAVOR}Release/mapping.txt" "$APK"
-  ASSET="playstore-adblock-v$VERSION-$FLAVOR-arm64-v8a.apk"
+  ASSET="gplay-adblock-v$VERSION-$FLAVOR-arm64-v8a.apk"
   cp "$APK" "$ASSET"
   ASSETS+=("$ASSET")
 done
 
-sha256sum "${ASSETS[@]}" > "playstore-adblock-v$VERSION-SHA256SUMS.txt"
+sha256sum "${ASSETS[@]}" > "gplay-adblock-v$VERSION-SHA256SUMS.txt"
 python3 tools/check_release_assets.py verify "$VERSION" "$CODE" . --build-tools "$BUILD_TOOLS"

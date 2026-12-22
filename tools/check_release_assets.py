@@ -11,14 +11,15 @@ PACKAGE = "eu.hxreborn.gplayadblock"
 
 
 def expected_assets(version, names):
-    core = f"playstore-adblock-v{version}-core-arm64-v8a.apk"
-    full = f"playstore-adblock-v{version}-full-arm64-v8a.apk"
-    legacy = f"playstore-adblock-v{version}-arm64-v8a.apk"
-    sums = f"playstore-adblock-v{version}-SHA256SUMS.txt"
     apks = [name for name in names if name.endswith(".apk")]
-    if sorted(apks) == sorted([core, full]) and sums in names:
-        return [core, full, sums]
-    if apks == [legacy] and sums not in names:
+    for prefix in ("gplay-adblock", "playstore-adblock"):
+        core = f"{prefix}-v{version}-core-arm64-v8a.apk"
+        full = f"{prefix}-v{version}-full-arm64-v8a.apk"
+        sums = f"{prefix}-v{version}-SHA256SUMS.txt"
+        if sorted(apks) == sorted([core, full]) and sums in names:
+            return [core, full, sums]
+    legacy = f"playstore-adblock-v{version}-arm64-v8a.apk"
+    if apks == [legacy] and f"playstore-adblock-v{version}-SHA256SUMS.txt" not in names:
         return [legacy]
     raise ValueError(f"unexpected release APK set or missing checksum manifest: {apks}")
 

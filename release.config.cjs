@@ -123,9 +123,9 @@ module.exports = {
       successCommentCondition: "<% return !branch.prerelease; %>",
       releaseBodyTemplate: `<%= nextRelease.notes %>\n\n---\n\n${TELEGRAM_CHANNEL_LINE}\n`,
       assets: [
-        "playstore-adblock-v*-core-arm64-v8a.apk",
-        "playstore-adblock-v*-full-arm64-v8a.apk",
-        "playstore-adblock-v*-SHA256SUMS.txt",
+        "gplay-adblock-v*-core-arm64-v8a.apk",
+        "gplay-adblock-v*-full-arm64-v8a.apk",
+        "gplay-adblock-v*-SHA256SUMS.txt",
       ],
     }],
   ],

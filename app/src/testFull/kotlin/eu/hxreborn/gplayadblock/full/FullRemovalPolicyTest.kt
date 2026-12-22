@@ -148,6 +148,17 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `a promotion card of another kind is recognised by its editorial page link`() {
+        val link = "browseEditorialContentPage?id=apps_mc_games_apps_cmp_bestof2026_xfn_hub_fcp"
+        val promotion = card(GenericPayload(link.toByteArray()), kind = 26)
+        val plainApp = card(GenericPayload("details?doc=com.truecaller".toByteArray()), kind = 18)
+        assertFalse(policy().isRemovable(policy().classify(promotion)))
+        val on = policy(hideLiveOps = true)
+        assertEquals(FullRemovalPolicy.EDITORIAL_PROMOTION_CARD, on.classify(promotion))
+        assertFalse(on.isRemovable(on.classify(plainApp)))
+    }
+
+    @Test
     fun `a pre-registration shelf is removed only when its filter is on`() {
         val presentation = cluster(2, serverLogs = "promotion_3000000d51_pre_registration_games")
         val searchOnly = policy(hideSearchPromotions = true)

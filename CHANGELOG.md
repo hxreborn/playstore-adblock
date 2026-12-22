@@ -1,3 +1,16 @@
+## [2.5.0](https://github.com/hxreborn/playstore-adblock/compare/v2.4.1...v2.5.0) (2026-12-22)
+
+### Features
+
+* **hook:** hide the auto-update card on the Updates page by [@hxreborn](https://github.com/hxreborn) ([bdbc4c3](https://github.com/hxreborn/playstore-adblock/commit/bdbc4c394e460d5290104bf5fca281ab4c9ec624))
+* **hook:** hide the Google AI plan row in the account menu by [@hxreborn](https://github.com/hxreborn) ([eb1d85d](https://github.com/hxreborn/playstore-adblock/commit/eb1d85db163080e681692ca94ea341b77e676c74)), closes [#61](https://github.com/hxreborn/playstore-adblock/issues/61)
+
+### Bug Fixes
+
+* **hook:** hide Play Store 55 home promotions served as other card kinds ([#64](https://github.com/hxreborn/playstore-adblock/issues/64)) by [@Solomag](https://github.com/Solomag) ([eea7f79](https://github.com/hxreborn/playstore-adblock/commit/eea7f795b9128deaba2b21aed5efac6cfbee7d82))
+* **hook:** restore structural fallbacks for the account menu targets ([#63](https://github.com/hxreborn/playstore-adblock/issues/63)) by [@Solomag](https://github.com/Solomag) and [@hxreborn](https://github.com/hxreborn) ([abd03a7](https://github.com/hxreborn/playstore-adblock/commit/abd03a71adaef7f1202080c3a0d4fc0e4c012473))
+* **hook:** treat a link to a store tab root as a launch ([#65](https://github.com/hxreborn/playstore-adblock/issues/65)) by [@Solomag](https://github.com/Solomag) ([4befe61](https://github.com/hxreborn/playstore-adblock/commit/4befe61fcd35e8d7cd517a2261ead61602a542e8))
+
 ## [2.4.1](https://github.com/hxreborn/playstore-adblock/compare/v2.4.0...v2.4.1) (2026-12-21)
 
 ### Bug Fixes

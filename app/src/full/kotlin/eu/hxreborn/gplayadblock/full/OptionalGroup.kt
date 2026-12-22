@@ -8,6 +8,7 @@ enum class OptionalGroup(
     val label: String,
 ) {
     ACCOUNT_MENU("account-menu"),
+    AI_PLAN("ai-plan"),
     MANAGE_APPS("manage-apps"),
     PERSISTENT_NAV("persistent-nav"),
     SELF_UPDATE("self-update"),
@@ -55,6 +56,10 @@ enum class OptionalGroup(
                         FilterSwitch.HIDE_PLAY_PASS,
                         -> {
                             add(ACCOUNT_MENU)
+                        }
+
+                        FilterSwitch.HIDE_AI_PLAN -> {
+                            add(AI_PLAN)
                         }
 
                         FilterSwitch.HIDE_PLAY_PROTECT -> {

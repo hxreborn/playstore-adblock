@@ -27,6 +27,8 @@
     <string name="hide_library_summary">Убирает пункт «Библиотека» из меню аккаунта.</string>
     <string name="hide_play_pass">Скрывать Play Pass</string>
     <string name="hide_play_pass_summary">Убирает пункт Play Pass из меню аккаунта.</string>
+    <string name="hide_ai_plan">Скрывать план Google AI</string>
+    <string name="hide_ai_plan_summary">Убирает предложение оформить план Google AI из меню аккаунта.</string>
     <string name="hide_play_protect">Скрывать Play Защиту</string>
     <string name="hide_play_protect_summary">Убирает пункт Play Защиты из меню аккаунта и внутренний баннер со страницы управления.</string>
     <string name="hide_device_sync">Скрывать синхронизацию с устройствами</string>

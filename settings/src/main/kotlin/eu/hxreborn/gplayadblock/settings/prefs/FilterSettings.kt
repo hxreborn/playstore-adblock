@@ -69,6 +69,7 @@ enum class FilterSwitch(
     HIDE_EXPERIMENTAL_FEATURES("hide_experimental_features", FilterCategory.ACCOUNT_MENU),
     HIDE_LIBRARY("hide_library", FilterCategory.ACCOUNT_MENU),
     HIDE_PLAY_PASS("hide_play_pass", FilterCategory.ACCOUNT_MENU),
+    HIDE_AI_PLAN("hide_ai_plan", FilterCategory.ACCOUNT_MENU),
     HIDE_PLAY_PROTECT("hide_play_protect", FilterCategory.MANAGE_APPS),
     HIDE_DEVICE_SYNC("hide_device_sync", FilterCategory.MANAGE_APPS),
     HIDE_RATINGS_AND_REVIEWS("hide_ratings_and_reviews", FilterCategory.MANAGE_APPS),

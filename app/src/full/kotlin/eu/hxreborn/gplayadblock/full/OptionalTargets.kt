@@ -7,6 +7,7 @@ import eu.hxreborn.gplayadblock.discovery.MethodRef
 data class OptionalTargets(
     val requested: Set<OptionalGroup>,
     val accountMenu: AccountMenuTargets? = null,
+    val aiPlan: MethodRef? = null,
     val manageApps: ManageAppsTargets? = null,
     val persistentNav: PersistentNavTargets? = null,
     val selfUpdate: SelfUpdateTargets? = null,
@@ -22,6 +23,7 @@ data class OptionalTargets(
     fun hasTargets(group: OptionalGroup): Boolean =
         when (group) {
             OptionalGroup.ACCOUNT_MENU -> accountMenu != null
+            OptionalGroup.AI_PLAN -> aiPlan != null
             OptionalGroup.MANAGE_APPS -> manageApps != null
             OptionalGroup.PERSISTENT_NAV -> persistentNav != null
             OptionalGroup.SELF_UPDATE -> selfUpdate != null
@@ -48,6 +50,7 @@ data class OptionalTargets(
     ): OptionalTargets =
         copy(
             accountMenu = accountMenu?.merge(next.accountMenu) ?: next.accountMenu,
+            aiPlan = aiPlan ?: next.aiPlan,
             manageApps = manageApps?.merge(next.manageApps) ?: next.manageApps,
             persistentNav = persistentNav ?: next.persistentNav,
             selfUpdate = selfUpdate ?: next.selfUpdate,

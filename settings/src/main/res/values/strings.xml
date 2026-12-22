@@ -61,6 +61,8 @@
     <string name="hide_library_summary">Removes the Library row</string>
     <string name="hide_play_pass">Hide Play Pass</string>
     <string name="hide_play_pass_summary">Removes the Play Pass row</string>
+    <string name="hide_ai_plan">Hide Google AI plan</string>
+    <string name="hide_ai_plan_summary">Removes the Get a Google AI plan row</string>
     <string name="hide_play_protect">Hide Play Protect</string>
     <string name="hide_play_protect_summary">Removes the Play Protect row and its card in Manage apps &amp; device</string>
     <string name="hide_device_sync">Hide device sync</string>

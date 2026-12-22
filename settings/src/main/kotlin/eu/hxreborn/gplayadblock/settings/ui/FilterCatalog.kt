@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CallToAction
 import androidx.compose.material.icons.outlined.Campaign
@@ -81,6 +82,7 @@ internal val FilterSwitch.titleRes: Int
             FilterSwitch.HIDE_EXPERIMENTAL_FEATURES -> R.string.hide_experimental_features
             FilterSwitch.HIDE_LIBRARY -> R.string.hide_library
             FilterSwitch.HIDE_PLAY_PASS -> R.string.hide_play_pass
+            FilterSwitch.HIDE_AI_PLAN -> R.string.hide_ai_plan
             FilterSwitch.HIDE_PLAY_PROTECT -> R.string.hide_play_protect
             FilterSwitch.HIDE_DEVICE_SYNC -> R.string.hide_device_sync
             FilterSwitch.HIDE_RATINGS_AND_REVIEWS -> R.string.hide_ratings_and_reviews
@@ -157,6 +159,10 @@ internal val FilterSwitch.summaryRes: Int
                 R.string.hide_play_pass_summary
             }
 
+            FilterSwitch.HIDE_AI_PLAN -> {
+                R.string.hide_ai_plan_summary
+            }
+
             FilterSwitch.HIDE_PLAY_PROTECT -> {
                 R.string.hide_play_protect_summary
             }
@@ -220,6 +226,7 @@ internal val FilterSwitch.icon: ImageVector
             FilterSwitch.HIDE_EXPERIMENTAL_FEATURES -> Icons.Outlined.Science
             FilterSwitch.HIDE_LIBRARY -> Icons.Outlined.Folder
             FilterSwitch.HIDE_PLAY_PASS -> Icons.Outlined.BookmarkBorder
+            FilterSwitch.HIDE_AI_PLAN -> Icons.Outlined.AutoAwesome
             FilterSwitch.HIDE_PLAY_PROTECT -> Icons.Outlined.Shield
             FilterSwitch.HIDE_DEVICE_SYNC -> Icons.Outlined.Devices
             FilterSwitch.HIDE_RATINGS_AND_REVIEWS -> Icons.Outlined.RateReview

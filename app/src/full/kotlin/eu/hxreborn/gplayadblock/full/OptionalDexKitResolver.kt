@@ -49,6 +49,7 @@ object OptionalDexKitResolver {
     private const val STREAM_SNAPSHOT_ANCHOR = "Snapshot{%s,%s,%s,%s}"
     private const val SEARCH_FILTER_BAR_ANCHOR = "FilterBar#"
     private const val MY_APPS_FLAGS = "MyAppsV3"
+    private const val AI_PLAN_DISABLED_FLAG = "45799882"
     private const val AUTO_UPDATE_ANCHOR =
         "UChk: document %s is not qualified for auto update v2"
     private const val RATINGS_AND_REVIEWS_ELEMENT = 14306
@@ -71,6 +72,7 @@ object OptionalDexKitResolver {
                     listOf(ACCOUNT_ACTION_ANCHOR),
                     listOf(HEADER_CARD_ANCHOR),
                 ),
+            OptionalGroup.AI_PLAN to emptyList(),
             OptionalGroup.MANAGE_APPS to
                 listOf(
                     listOf(MANAGE_LIST_ANCHOR),
@@ -219,6 +221,10 @@ object OptionalDexKitResolver {
                             resolveManageApps(bridge, anchored)
                         }
 
+                        OptionalGroup.AI_PLAN -> {
+                            resolveAiPlan(bridge)
+                        }
+
                         OptionalGroup.PERSISTENT_NAV -> {
                             resolvePersistentNav(bridge, anchored)
                         }
@@ -270,6 +276,7 @@ object OptionalDexKitResolver {
             OptionalTargets(
                 requested = groups,
                 accountMenu = results[OptionalGroup.ACCOUNT_MENU]?.success() as? AccountMenuTargets,
+                aiPlan = results[OptionalGroup.AI_PLAN]?.success() as? MethodRef,
                 manageApps = results[OptionalGroup.MANAGE_APPS]?.success() as? ManageAppsTargets,
                 persistentNav =
                     results[OptionalGroup.PERSISTENT_NAV]?.success() as? PersistentNavTargets,
@@ -1071,6 +1078,20 @@ object OptionalDexKitResolver {
             schedulerMethod = scheduler.toRef(),
             autoUpdateMethod = autoUpdateMethod?.toRef(),
         )
+    }
+
+    private fun resolveAiPlan(bridge: DexKitBridge): MethodRef {
+        val candidates =
+            bridge.findMethod {
+                matcher {
+                    returnType("boolean")
+                    usingStrings(listOf(AI_PLAN_DISABLED_FLAG), StringMatchType.Equals)
+                }
+            }
+        val disabledCheck =
+            candidates.singleOrNull()
+                ?: throw ResolutionFailure("AI plan flag readers=${candidates.size}")
+        return disabledCheck.toRef()
     }
 
     private fun resolveAutoUpdateCard(bridge: DexKitBridge): ConstructorRef {

@@ -12,6 +12,7 @@ import eu.hxreborn.gplayadblock.discovery.HookGroup
 import eu.hxreborn.gplayadblock.discovery.ResolvedTargets
 import eu.hxreborn.gplayadblock.discovery.TargetCache
 import eu.hxreborn.gplayadblock.hook.AccountMenuFilter
+import eu.hxreborn.gplayadblock.hook.AiPlanFilter
 import eu.hxreborn.gplayadblock.hook.AutoUpdateCardFilter
 import eu.hxreborn.gplayadblock.hook.ItemStatsRecorder
 import eu.hxreborn.gplayadblock.hook.ManageAppsFilter
@@ -226,6 +227,12 @@ class FullModuleConfiguration(
                 OptionalGroup.SELF_UPDATE -> {
                     optionalTargets.selfUpdate?.let { selfUpdate ->
                         SelfUpdateFilter.install(module, classLoader, settings, selfUpdate)
+                    } ?: false
+                }
+
+                OptionalGroup.AI_PLAN -> {
+                    optionalTargets.aiPlan?.let { disabledCheck ->
+                        AiPlanFilter.install(module, classLoader, settings, disabledCheck)
                     } ?: false
                 }
 

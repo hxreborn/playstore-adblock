@@ -64,7 +64,8 @@ Turn on the ones you want in the settings app. Ad blocking works without them:
 - **Sort search results** adds a **Sort** chip to Play Store search results on phones, with
   **Most downloaded** and **Highest rated**
 - **Account menu**: notification badge, Help & feedback, Personalization, Play Points reminder,
-  Notifications & offers, Payments & subscriptions, experimental features, Library, Play Pass
+  Notifications & offers, Payments & subscriptions, experimental features, Library, Play Pass,
+  Google AI plan
 - **Manage apps & device**: Play Protect, device sync, Ratings & reviews, Contributions
 - **Navigation**: the Games, Apps, Books and You tabs, a minimal Search home, the tab Play Store opens on
 - **Play Store updates**: block Play Store self-updates. Other apps still update

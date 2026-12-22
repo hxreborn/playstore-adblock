@@ -74,6 +74,7 @@ object OptionalTargetCache {
     internal fun encode(targets: OptionalTargets): JSONObject =
         JSONObject()
             .putOpt("accountMenu", targets.accountMenu?.let(::encodeAccountMenu))
+            .putOpt("aiPlan", targets.aiPlan?.let(TargetCache::encodeMethod))
             .putOpt("manageApps", targets.manageApps?.let(::encodeManageApps))
             .putOpt("persistentNav", targets.persistentNav?.let(::encodePersistentNav))
             .putOpt("selfUpdate", targets.selfUpdate?.let(::encodeSelfUpdate))
@@ -100,6 +101,7 @@ object OptionalTargetCache {
         return OptionalTargets(
             requested = requested,
             accountMenu = value.optJSONObject("accountMenu")?.let(::decodeAccountMenu),
+            aiPlan = value.optJSONObject("aiPlan")?.let(TargetCache::decodeMethod),
             manageApps = value.optJSONObject("manageApps")?.let(::decodeManageApps),
             persistentNav = value.optJSONObject("persistentNav")?.let(::decodePersistentNav),
             selfUpdate = value.optJSONObject("selfUpdate")?.let(::decodeSelfUpdate),

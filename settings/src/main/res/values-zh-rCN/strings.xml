@@ -55,6 +55,8 @@
     <string name="hide_library_summary">移除「资料库」菜单项</string>
     <string name="hide_play_pass">隐藏Play Pass</string>
     <string name="hide_play_pass_summary">移除Play Pass菜单项</string>
+    <string name="hide_ai_plan">隐藏Google AI方案</string>
+    <string name="hide_ai_plan_summary">移除Google AI方案推广选项</string>
     <string name="hide_play_protect">隐藏Play保护机制</string>
     <string name="hide_play_protect_summary">移除菜单以及应用管理页面内的Play Protect条目</string>
     <string name="hide_device_sync">隐藏设备同步卡片</string>

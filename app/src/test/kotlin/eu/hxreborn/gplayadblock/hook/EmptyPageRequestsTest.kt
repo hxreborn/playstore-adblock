@@ -10,7 +10,10 @@ class EmptyPageRequestsTest {
     private val requests = EmptyPageRequests(limit = 3, placeholderRequests = 1)
     private val stream = Any()
 
-    private fun empty() = requests.next(stream, childCount = 0, hasMore = true, failed = false)
+    private fun publishEmpty() =
+        requests.next(stream, childCount = 0, hasMore = true, failed = false)
+
+    private fun empty() = publishEmpty().also { requests.started(stream) }
 
     @Test
     fun `an empty page with more pages asks for the next one`() {
@@ -22,6 +25,14 @@ class EmptyPageRequestsTest {
         assertNull(requests.next(stream, childCount = 3, hasMore = true, failed = false))
         assertNull(requests.next(stream, childCount = 0, hasMore = false, failed = false))
         assertNull(requests.next(stream, childCount = 0, hasMore = true, failed = true))
+    }
+
+    @Test
+    fun `an empty page published again before its request runs counts once`() {
+        assertEquals(1, publishEmpty())
+        assertNull(publishEmpty())
+        requests.started(stream)
+        assertEquals(2, publishEmpty())
     }
 
     @Test

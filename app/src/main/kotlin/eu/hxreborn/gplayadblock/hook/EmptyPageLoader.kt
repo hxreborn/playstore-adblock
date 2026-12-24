@@ -7,6 +7,7 @@ import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
+import java.util.Collections
 import java.util.WeakHashMap
 
 /**
@@ -82,6 +83,7 @@ internal object EmptyPageLoader {
         }
         // Posted, because the stream is still publishing this snapshot.
         handler.post {
+            requests.started(stream)
             try {
                 loadNext.invoke(stream)
                 Logger.debug { "empty page: asked for the next page, attempt $attempt" }
@@ -107,8 +109,9 @@ internal class EmptyPageRequests(
     private val placeholderRequests: Int,
 ) {
     private val counts = WeakHashMap<Any, Int>()
+    private val queued = Collections.newSetFromMap(WeakHashMap<Any, Boolean>())
 
-    /** The number of this request, or null when the snapshot needs none. */
+    /** The number of this request, or null when the snapshot needs none or one is queued. */
     @Synchronized
     fun next(
         stream: Any,
@@ -120,11 +123,18 @@ internal class EmptyPageRequests(
             counts.remove(stream)
             return null
         }
-        if (failed) return null
+        if (failed || stream in queued) return null
         val attempt = (counts[stream] ?: 0) + 1
         if (attempt > limit) return null
         counts[stream] = attempt
+        queued.add(stream)
         return attempt
+    }
+
+    /** The queued request is about to run, so the next empty snapshot may ask again. */
+    @Synchronized
+    fun started(stream: Any) {
+        queued.remove(stream)
     }
 
     /** Whether a stream is on its last requests. */

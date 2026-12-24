@@ -9,6 +9,8 @@ import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.Cluster
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.GenericPayload
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.Presentation
 import eu.hxreborn.gplayadblock.hook.ProtoEditor
+import eu.hxreborn.gplayadblock.settings.prefs.FilterSwitch
+import eu.hxreborn.gplayadblock.settings.prefs.ShelfMatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -209,8 +211,24 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `the device deals switch covers the shelf the home page serves per campaign`() {
+        val shelf = FilterSwitch.HIDE_DEVICE_DEALS.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
+        val served =
+            listOf(
+                cluster(MULTI_CONTENT_CLUSTER, serverLogs = "hardware_shop_deals_cluster"),
+                cluster(MULTI_CONTENT_CLUSTER, serverLogs = "hardware_shop_cluster_google_fi"),
+                cluster(18, serverLogs = "hardware_shop_cluster_seasonal"),
+            )
+        for (presentation in served) {
+            assertTrue(on.isRemovable(on.classify(presentation)))
+        }
+    }
+
+    @Test
     fun `a device deals filter leaves other shelves of the same cluster type`() {
-        val on = policy(shelfMarkers = setOf(DEVICE_DEALS_MARKER))
+        val shelf = FilterSwitch.HIDE_DEVICE_DEALS.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
         val others =
             listOf(
                 cluster(MULTI_CONTENT_CLUSTER, serverLogs = "COMIC_PRE_READ_WEBTOON"),

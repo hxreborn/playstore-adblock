@@ -26,6 +26,8 @@ enum class OptionalGroup(
         ): Set<OptionalGroup> =
             buildSet {
                 add(INSTALL_SESSION_QUEUE)
+                // EmptyPageLoader needs the stream root when a shelf filter can empty a page.
+                if (settings.enabled.any { it.shelf != null }) add(SEARCH_ROOT)
                 settings.enabled.forEach { filter ->
                     when (filter) {
                         FilterSwitch.HIDE_LIVE_OPS,

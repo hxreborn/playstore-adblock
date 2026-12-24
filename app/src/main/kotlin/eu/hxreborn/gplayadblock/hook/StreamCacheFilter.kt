@@ -170,11 +170,13 @@ object StreamCacheFilter {
                     )
                 }
             var removableKeys = RemovableNodes.select(removableCasesByKey.keys, parentMap)
-            if (rootList.isNotEmpty() &&
+            if (!EmptyPageLoader.active &&
+                rootList.isNotEmpty() &&
                 rootList.all { child -> child != null && keyFor(child) in removableKeys }
             ) {
                 // An empty first page makes the Apps tab show "No results found" instead of
-                // fetching more, so one shelf the person filtered stays.
+                // fetching more. Without EmptyPageLoader to ask for the next page, one shelf the
+                // person filtered stays.
                 val isUserFilter = { key: String ->
                     classifier.isUserFilter(removableCasesByKey[key] ?: 0)
                 }

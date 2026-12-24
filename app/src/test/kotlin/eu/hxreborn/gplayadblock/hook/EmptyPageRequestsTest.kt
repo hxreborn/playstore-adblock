@@ -1,16 +1,20 @@
 package eu.hxreborn.gplayadblock.hook
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmptyPageRequestsTest {
-    private val requests = EmptyPageRequests(limit = 2)
+    private val requests = EmptyPageRequests(limit = 3, placeholderRequests = 1)
     private val stream = Any()
+
+    private fun empty() = requests.next(stream, childCount = 0, hasMore = true, failed = false)
 
     @Test
     fun `an empty page with more pages asks for the next one`() {
-        assertEquals(1, requests.next(stream, childCount = 0, hasMore = true, failed = false))
+        assertEquals(1, empty())
     }
 
     @Test
@@ -22,9 +26,34 @@ class EmptyPageRequestsTest {
 
     @Test
     fun `a stream that stays empty stops at the limit until a shelf arrives`() {
-        fun empty() = requests.next(stream, childCount = 0, hasMore = true, failed = false)
-        assertEquals(listOf(1, 2, null, null), List(4) { empty() })
+        assertEquals(listOf(1, 2, 3, null, null), List(5) { empty() })
         requests.next(stream, childCount = 1, hasMore = true, failed = false)
         assertEquals(1, empty())
+    }
+
+    @Test
+    fun `the placeholder is back before the last request is made`() {
+        repeat(2) { empty() }
+        assertFalse(requests.isRunningOut())
+        assertEquals(3, empty())
+        assertTrue(requests.isRunningOut())
+        empty()
+        assertTrue(requests.isRunningOut())
+    }
+
+    @Test
+    fun `a shelf or the end of the results switches the placeholder off again`() {
+        repeat(3) { empty() }
+        requests.next(stream, childCount = 1, hasMore = true, failed = false)
+        assertFalse(requests.isRunningOut())
+        repeat(3) { empty() }
+        requests.next(stream, childCount = 0, hasMore = false, failed = false)
+        assertFalse(requests.isRunningOut())
+    }
+
+    @Test
+    fun `one stream running out does not use up the requests of another`() {
+        repeat(3) { empty() }
+        assertEquals(1, requests.next(Any(), childCount = 0, hasMore = true, failed = false))
     }
 }

@@ -17,10 +17,14 @@ import java.util.WeakHashMap
  * stream publishes a snapshot for every state, so an empty one with more pages is the signal.
  */
 internal object EmptyPageLoader {
-    /** True once installed: the filters no longer have to leave a placeholder shelf. */
+    private val requests = EmptyPageRequests(MAX_REQUESTS, PLACEHOLDER_REQUESTS)
+
     @Volatile
-    var active = false
-        private set
+    private var available = false
+
+    /** While false, the filters leave a placeholder shelf on a page they would empty. */
+    val active: Boolean
+        get() = available && !requests.isRunningOut()
 
     fun install(
         module: XposedModule,
@@ -42,7 +46,6 @@ internal object EmptyPageLoader {
         require(loadNext.declaringClass.isAssignableFrom(rootClass))
         loadNext.isAccessible = true
         val handler = Handler(Looper.getMainLooper())
-        val requests = EmptyPageRequests(MAX_REQUESTS)
         module
             .hook(snapshotConstructor)
             .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
@@ -62,7 +65,7 @@ internal object EmptyPageLoader {
                 }
                 result
             }
-        active = true
+        available = true
     }
 
     private fun request(
@@ -73,7 +76,7 @@ internal object EmptyPageLoader {
     ) {
         if (!loadNext.declaringClass.isInstance(stream)) {
             // Another stream implementation: go back to keeping a placeholder shelf.
-            active = false
+            available = false
             Logger.warn("empty page: ${stream.javaClass.name} cannot be asked for the next page")
             return
         }
@@ -83,17 +86,25 @@ internal object EmptyPageLoader {
                 loadNext.invoke(stream)
                 Logger.debug { "empty page: asked for the next page, attempt $attempt" }
             } catch (exception: Exception) {
+                // This page stays empty, but the next load keeps a placeholder shelf.
+                available = false
                 Logger.error("empty page: asking for the next page failed", exception)
             }
         }
     }
 
     private const val MAX_REQUESTS = 10
+    private const val PLACEHOLDER_REQUESTS = 3
 }
 
-/** Counts the pages requested in a row for each stream, so a stream that stays empty stops. */
+/**
+ * Counts the pages requested in a row for each stream, so a stream that stays empty stops at
+ * [limit]. The last [placeholderRequests] are made with the placeholder shelf back on, so the page
+ * they bring has a shelf that lets Play Store go on by itself.
+ */
 internal class EmptyPageRequests(
     private val limit: Int,
+    private val placeholderRequests: Int,
 ) {
     private val counts = WeakHashMap<Any, Int>()
 
@@ -105,14 +116,18 @@ internal class EmptyPageRequests(
         hasMore: Boolean,
         failed: Boolean,
     ): Int? {
-        if (childCount > 0) {
+        if (childCount > 0 || (!hasMore && !failed)) {
             counts.remove(stream)
             return null
         }
-        if (!hasMore || failed) return null
+        if (failed) return null
         val attempt = (counts[stream] ?: 0) + 1
         if (attempt > limit) return null
         counts[stream] = attempt
         return attempt
     }
+
+    /** Whether a stream is on its last requests. */
+    @Synchronized
+    fun isRunningOut(): Boolean = counts.values.any { it > limit - placeholderRequests }
 }

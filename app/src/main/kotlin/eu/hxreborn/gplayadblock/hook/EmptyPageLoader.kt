@@ -20,10 +20,16 @@ import java.util.WeakHashMap
 internal object EmptyPageLoader {
     private val requests = EmptyPageRequests(MAX_REQUESTS, PLACEHOLDER_REQUESTS)
 
+    // Installed, and no stream of another implementation was seen. What happens to a single stream
+    // is in [requests].
     @Volatile
     private var available = false
 
-    /** While false, the filters leave a placeholder shelf on a page they would empty. */
+    /**
+     * While false, the filters leave a placeholder shelf on a page they would empty. They run in
+     * Play Store's page store, before a stream has the page, so one answer has to do for every
+     * stream. A stream in trouble brings the placeholder back for all, which is always safe.
+     */
     val active: Boolean
         get() = available && !requests.isRunningOut()
 
@@ -55,7 +61,7 @@ internal object EmptyPageLoader {
                 try {
                     val stream = chain.getArg(streamIndex)
                     val children = chain.getArg(childrenIndex) as? List<*>
-                    if (stream != null && children != null) {
+                    if (available && stream != null && children != null) {
                         val hasMore = chain.getArg(hasMoreIndex) == true
                         val failed = chain.getArg(errorIndex) != null
                         val attempt = requests.next(stream, children.size, hasMore, failed)
@@ -84,12 +90,13 @@ internal object EmptyPageLoader {
         // Posted, because the stream is still publishing this snapshot.
         handler.post {
             requests.started(stream)
+            if (!available) return@post
             try {
                 loadNext.invoke(stream)
                 Logger.debug { "empty page: asked for the next page, attempt $attempt" }
             } catch (exception: Exception) {
                 // This page stays empty, but the next load keeps a placeholder shelf.
-                available = false
+                requests.giveUp(stream)
                 Logger.error("empty page: asking for the next page failed", exception)
             }
         }
@@ -135,6 +142,12 @@ internal class EmptyPageRequests(
     @Synchronized
     fun started(stream: Any) {
         queued.remove(stream)
+    }
+
+    /** Makes no more requests for [stream] until a shelf arrives, as if it had reached [limit]. */
+    @Synchronized
+    fun giveUp(stream: Any) {
+        counts[stream] = limit
     }
 
     /** Whether a stream is on its last requests. */

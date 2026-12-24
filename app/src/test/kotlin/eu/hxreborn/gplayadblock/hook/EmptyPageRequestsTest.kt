@@ -63,6 +63,18 @@ class EmptyPageRequestsTest {
     }
 
     @Test
+    fun `a failed request stops only its own stream until a shelf arrives`() {
+        assertEquals(1, empty())
+        requests.giveUp(stream)
+        assertNull(empty())
+        assertTrue(requests.isRunningOut())
+        assertEquals(1, requests.next(Any(), childCount = 0, hasMore = true, failed = false))
+        requests.next(stream, childCount = 1, hasMore = true, failed = false)
+        assertFalse(requests.isRunningOut())
+        assertEquals(1, empty())
+    }
+
+    @Test
     fun `one stream running out does not use up the requests of another`() {
         repeat(3) { empty() }
         assertEquals(1, requests.next(Any(), childCount = 0, hasMore = true, failed = false))

@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_dark.gif">
-    <img src="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_light.gif" width="800" alt="Sponsored apps leave the search results, results sort by downloads, and extra account menu rows disappear">
+    <img src="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_light.gif" width="800" alt="A sponsored app leaves the search results, results sort by downloads, and unused tabs and account menu rows disappear">
   </picture>
 </p>
 

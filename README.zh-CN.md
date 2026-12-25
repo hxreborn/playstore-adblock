@@ -23,8 +23,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_dark.gif">
-    <img src="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_light.gif" width="800" alt="搜索结果中的赞助应用消失，结果按下载量排序，账号菜单中多余的条目被移除">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_zh-CN_dark.gif">
+    <img src="https://raw.githubusercontent.com/hxreborn/playstore-adblock/master/assets/demo_zh-CN_light.gif" width="800" alt="搜索结果中的赞助应用消失，结果按下载量排序，不用的标签页和多余的账户菜单条目被移除">
   </picture>
 </p>
 

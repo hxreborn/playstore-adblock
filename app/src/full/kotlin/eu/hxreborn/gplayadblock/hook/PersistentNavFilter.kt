@@ -84,6 +84,7 @@ object PersistentNavFilter {
                 if (retained.isEmpty()) return@intercept chain.proceed()
 
                 val generation = launchGeneration.get()
+                val linkAtPlan = linkGeneration.get()
                 val now = SystemClock.elapsedRealtime()
                 // The grace period covers the model built before the sheet is resumed; after
                 // that the sheet's lifecycle decides, however late the model arrives.
@@ -145,7 +146,7 @@ object PersistentNavFilter {
                 val result = chain.proceed(arguments)
 
                 plan.navigateToIndex?.let { index ->
-                    navigateBeforeReturning(generation) {
+                    navigateBeforeReturning(linkAtPlan) {
                         callbackMethod.invoke(originalCallback, index)
                     }
                 }
@@ -369,6 +370,7 @@ object PersistentNavFilter {
 
             intent?.action == Intent.ACTION_VIEW -> {
                 launchGeneration.incrementAndGet()
+                linkGeneration.incrementAndGet()
                 externalNavigationDeadline.set(now + EXTERNAL_NAVIGATION_GRACE_MILLIS)
                 recovery.onExternalLink()
                 startTabDeadline.set(0L)
@@ -390,12 +392,20 @@ object PersistentNavFilter {
         return info.targetActivity ?: info.name
     }
 
+    /**
+     * Runs [action] on the main thread unless an external link arrived since the navigation model
+     * was built: the link opened its own page and a tab switch would close it.
+     *
+     * A launcher launch must not cancel it. Returning to a Play Store that has been in the
+     * background for long makes it reset to its home tab while the activity starts, before the
+     * launcher intent is delivered; dropping the switch then would leave a hidden tab on screen.
+     */
     private fun navigateBeforeReturning(
-        generation: Long,
+        linkAtPlan: Long,
         action: () -> Unit,
     ) {
         navigation.submit {
-            if (launchGeneration.get() != generation) return@submit
+            if (linkGeneration.get() != linkAtPlan) return@submit
             try {
                 action()
             } catch (exception: InvocationTargetException) {
@@ -416,6 +426,9 @@ object PersistentNavFilter {
             }
         }
     private val launchGeneration = AtomicLong(0L)
+
+    // Counts external links only, see navigateBeforeReturning.
+    private val linkGeneration = AtomicLong(0L)
     private val externalNavigationDeadline = AtomicLong(0L)
     private val recovery = ExternalRecovery()
     private val latestCallback = AtomicReference<Any?>(null)

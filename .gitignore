@@ -38,8 +38,9 @@ __pycache__/
 
 analysis/
 
-# Only the root README is tracked as Markdown
+# Only the root READMEs are tracked as Markdown
 *.md
 *.markdown
 !/README.md
+!/README.zh-CN.md
 !/CHANGELOG.md

@@ -6,13 +6,13 @@
     <string name="category_account_menu">Меню аккаунта</string>
     <string name="category_manage_apps">Управление устройством и приложениями</string>
     <string name="hide_live_ops">Скрывать редакционные промо</string>
-    <string name="hide_live_ops_summary">Убирает крупные карточки LiveOps с продвигаемыми приложениями, играми и событиями.</string>
+    <string name="hide_live_ops_summary">Убирает крупные карточки с рекламой приложений, игр и событий</string>
     <string name="hide_pre_registration_games">Скрывать игры с предрегистрацией</string>
     <string name="hide_pre_registration_games_summary">Убирает раздел игр с предрегистрацией со вкладки «Игры».</string>
     <string name="hide_search_promotions">Скрывать промоблоки в поиске</string>
     <string name="suppress_notification_badge">Убирать счётчик уведомлений</string>
     <string name="hide_help">Скрывать Справку</string>
-    <string name="hide_help_summary">Убирает пункт «Справка и отзывы» из меню аккаунта.</string>
+    <string name="hide_help_summary">Убирает пункт «Справка/отзыв» из меню аккаунта.</string>
     <string name="hide_personalization">Скрывать Персонализацию</string>
     <string name="hide_personalization_summary">Убирает пункт персонализации Google Play из меню аккаунта.</string>
     <string name="hide_play_points_reminder">Скрывать напоминание Play Points</string>
@@ -166,17 +166,17 @@
     <string name="launcher_icon_hide_confirm">Скрыть значок</string>
     <string name="apply_settings_failed_title">Не удалось применить настройки</string>
     <string name="apply_settings_failed_body">Повторите попытку. Если ошибка повторится, проверьте журналы модуля</string>
-    <string name="hide_shorts_and_dramas">Скрывать шорты и драмы</string>
+    <string name="hide_shorts_and_dramas">Скрывать короткие видео и мини-драмы</string>
     <string name="hide_shorts_and_dramas_summary">Убирает разделы Play Shorts и коротких драм</string>
     <string name="hide_device_deals">Скрывать предложения для устройств</string>
     <string name="hide_device_deals_summary">Убирает раздел «Предложения для вас» со скидками на устройства Google Store</string>
     <string name="sort_search_results">Сортировать результаты поиска</string>
     <string name="sort_search_results_summary">Добавляет кнопку «Сортировка» в результаты поиска на телефонах</string>
-    <string name="minimum_ratings_title">Минимум оценок для «Highest rated»</string>
+    <string name="minimum_ratings_title">Минимум оценок для сортировки «По рейтингу»</string>
     <string name="minimum_ratings_10">10 оценок</string>
     <string name="minimum_ratings_50">50 оценок</string>
     <string name="minimum_ratings_100">100 оценок (рекомендуется)</string>
     <string name="minimum_ratings_500">500 оценок</string>
     <string name="minimum_ratings_1000">1 000 оценок</string>
-    <string name="search_sorting_footnote">Сначала сортируются результаты на экране. По мере загрузки новых результатов в Google Play порядок пересчитывается, поэтому первые позиции могут меняться в течение нескольких секунд. Режим «Highest rated» сравнивает оценки в звёздах, которые показывает Google Play. При равных оценках выше идут приложения с большим числом оценок. Приложения с числом оценок ниже минимума идут после остальных, а приложения без оценок идут в конце списка.</string>
+    <string name="search_sorting_footnote">Сначала сортируются результаты на экране. По мере загрузки новых результатов в Play Market порядок пересчитывается, поэтому первые позиции могут меняться в течение нескольких секунд. Режим «По рейтингу» сравнивает оценки в звёздах, которые показывает Play Market. При равных оценках выше идут приложения с большим числом оценок. Приложения с числом оценок ниже минимума идут после остальных, а приложения без оценок идут в конце списка.</string>
 </resources>

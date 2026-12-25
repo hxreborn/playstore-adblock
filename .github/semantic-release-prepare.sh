@@ -28,7 +28,7 @@ CHECK_DIRECTORY=$(mktemp -d)
 trap 'rm -rf "$CHECK_DIRECTORY"' EXIT
 curl -fsSL -o "$CHECK_DIRECTORY/mirror-README.md" \
   https://raw.githubusercontent.com/Xposed-Modules-Repo/eu.hxreborn.gplayadblock/main/README.md
-python3 tools/check_compat_tables.py play-store-compatibility.yaml README.md "$CHECK_DIRECTORY/mirror-README.md"
+python3 tools/check_compat_tables.py play-store-compatibility.yaml README.md README.zh-CN.md "$CHECK_DIRECTORY/mirror-README.md"
 
 BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 ASSETS=()

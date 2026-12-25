@@ -57,4 +57,4 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/mirror-README.md" \
             https://raw.githubusercontent.com/Xposed-Modules-Repo/eu.hxreborn.gplayadblock/main/README.md
           python3 tools/check_compat_tables.py play-store-compatibility.yaml \
-            README.md "$RUNNER_TEMP/mirror-README.md"
+            README.md README.zh-CN.md "$RUNNER_TEMP/mirror-README.md"

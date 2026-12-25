@@ -31,7 +31,7 @@ android {
     }
 
     androidResources {
-        localeFilters += "en"
+        localeFilters += listOf("en", "ru", "zh-rCN")
     }
 
     dependenciesInfo {
@@ -46,10 +46,7 @@ android {
     flavorDimensions += "distribution"
     productFlavors {
         create("core") { dimension = "distribution" }
-        create("full") {
-            dimension = "distribution"
-            androidResources.localeFilters += listOf("ru", "zh-rCN")
-        }
+        create("full") { dimension = "distribution" }
     }
 
     signingConfigs {

@@ -2,6 +2,7 @@ package eu.hxreborn.gplayadblock.full
 
 import android.os.Handler
 import android.os.SystemClock
+import eu.hxreborn.gplayadblock.LocalizedText
 import eu.hxreborn.gplayadblock.Logger
 import eu.hxreborn.gplayadblock.hook.RemovalPolicy
 import eu.hxreborn.gplayadblock.hook.SearchSortInstallation
@@ -816,7 +817,32 @@ internal fun hasSearchHeapHeadroom(
 ): Boolean = usedBytes < limitBytes - limitBytes / 4
 
 internal object SearchSortStatus {
-    fun failed(): String = "Couldn't sort these results"
+    private val sortFailed =
+        LocalizedText(
+            "Couldn't sort these results",
+            "Не удалось отсортировать эти результаты",
+            "无法对这些结果排序",
+        )
+    private val partlySorted =
+        LocalizedText(
+            "Some results couldn't be sorted",
+            "Некоторые результаты не удалось отсортировать",
+            "部分结果未能排序",
+        )
+    private val unratedLast =
+        LocalizedText(
+            "Apps without ratings are listed last",
+            "Приложения без оценок показаны в конце",
+            "没有评分的应用排在最后",
+        )
+    private val unknownDownloadsLast =
+        LocalizedText(
+            "Apps without downloads are listed last",
+            "Приложения без данных о скачиваниях показаны в конце",
+            "没有下载量数据的应用排在最后",
+        )
+
+    fun failed(): String = sortFailed.current()
 
     fun ranked(
         order: SearchOrder,
@@ -825,7 +851,7 @@ internal object SearchSortStatus {
     ): String? =
         when {
             omittedByHeap -> {
-                "Some results couldn't be sorted"
+                partlySorted.current()
             }
 
             !missingScores -> {
@@ -834,8 +860,8 @@ internal object SearchSortStatus {
 
             else -> {
                 when (order) {
-                    SearchOrder.RATING -> "Apps without ratings are listed last"
-                    SearchOrder.DOWNLOADS -> "Apps without downloads are listed last"
+                    SearchOrder.RATING -> unratedLast.current()
+                    SearchOrder.DOWNLOADS -> unknownDownloadsLast.current()
                     SearchOrder.RELEVANCE -> null
                 }
             }

@@ -1,5 +1,6 @@
 package eu.hxreborn.gplayadblock.full
 
+import eu.hxreborn.gplayadblock.LocalizedText
 import eu.hxreborn.gplayadblock.hook.ProtoWire
 import java.io.ByteArrayOutputStream
 
@@ -8,11 +9,25 @@ internal object SearchSortChip {
     private const val RATING_ID = "gplayadblock;sort_rating_all"
     private const val DOWNLOADS_ID = "gplayadblock;sort_downloads_all"
 
+    private val title = LocalizedText("Sort", "Сортировка", "排序")
+
     private val options =
         listOf(
-            Option(RELEVANCE_ID, "Play Store order", SearchOrder.RELEVANCE),
-            Option(RATING_ID, "Highest rated", SearchOrder.RATING),
-            Option(DOWNLOADS_ID, "Most downloaded", SearchOrder.DOWNLOADS),
+            Option(
+                RELEVANCE_ID,
+                LocalizedText("Play Store order", "Как в Play Market", "Play 商店默认顺序"),
+                SearchOrder.RELEVANCE,
+            ),
+            Option(
+                RATING_ID,
+                LocalizedText("Highest rated", "По рейтингу", "评分最高"),
+                SearchOrder.RATING,
+            ),
+            Option(
+                DOWNLOADS_ID,
+                LocalizedText("Most downloaded", "По числу скачиваний", "下载最多"),
+                SearchOrder.DOWNLOADS,
+            ),
         )
 
     data class Selection(
@@ -32,7 +47,7 @@ internal object SearchSortChip {
 
     fun encode(selected: SearchOrder): ByteArray {
         val dropdown = ByteArrayOutputStream()
-        dropdown.write(field(1, "Sort".toByteArray(Charsets.UTF_8)))
+        dropdown.write(field(1, title.current().toByteArray(Charsets.UTF_8)))
         options.drop(1).forEach { option -> dropdown.write(field(2, option.encode(selected))) }
         dropdown.write(field(3, options.first().encode(selected)))
         return field(2, dropdown.toByteArray())
@@ -109,13 +124,13 @@ internal object SearchSortChip {
 
     private data class Option(
         val id: String,
-        val label: String,
+        val label: LocalizedText,
         val order: SearchOrder,
     ) {
         fun encode(selected: SearchOrder): ByteArray {
             val entry = ByteArrayOutputStream()
             entry.write(field(1, id.toByteArray(Charsets.UTF_8)))
-            entry.write(field(2, label.toByteArray(Charsets.UTF_8)))
+            entry.write(field(2, label.current().toByteArray(Charsets.UTF_8)))
             if (order == selected) entry.write(byteArrayOf(0x18, 0x01))
             return field(1, entry.toByteArray())
         }

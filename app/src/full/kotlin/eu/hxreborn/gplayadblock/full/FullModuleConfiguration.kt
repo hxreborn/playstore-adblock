@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.widget.Toast
+import eu.hxreborn.gplayadblock.LocalizedText
 import eu.hxreborn.gplayadblock.Logger
 import eu.hxreborn.gplayadblock.VariantSetup
 import eu.hxreborn.gplayadblock.discovery.HookGroup
@@ -400,8 +401,11 @@ class FullModuleConfiguration(
             {
                 try {
                     Toast
-                        .makeText(application, OPTIONAL_FILTERS_DISABLED_MESSAGE, Toast.LENGTH_LONG)
-                        .show()
+                        .makeText(
+                            application,
+                            OPTIONAL_FILTERS_DISABLED_MESSAGE.current(),
+                            Toast.LENGTH_LONG,
+                        ).show()
                 } catch (_: Exception) {
                 }
             },
@@ -418,9 +422,17 @@ class FullModuleConfiguration(
             )
         private const val CRASH_EXIT_STATUS = 10
         private const val TOAST_DELAY_MILLIS = 3000L
-        private const val OPTIONAL_FILTERS_DISABLED_MESSAGE =
-            "GPlay Adblock turned off its optional filters after repeated Play Store crashes. " +
-                "Ad blocking is still active."
+        private val OPTIONAL_FILTERS_DISABLED_MESSAGE =
+            LocalizedText(
+                english =
+                    "GPlay Adblock turned off its optional filters after repeated " +
+                        "Play Store crashes. Ad blocking is still active.",
+                russian =
+                    "GPlay Adblock отключил дополнительные фильтры после повторных " +
+                        "сбоев Play Market. Блокировка рекламы продолжает работать.",
+                simplifiedChinese =
+                    "Play 商店多次崩溃，GPlay Adblock 已关闭可选过滤项。广告拦截仍然有效。",
+            )
 
         fun readSettings(module: XposedModule): FilterSettings =
             try {

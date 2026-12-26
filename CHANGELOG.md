@@ -1,3 +1,18 @@
+## [2.6.0](https://github.com/hxreborn/playstore-adblock/compare/v2.5.0...v2.6.0) (2026-12-26)
+
+### Features
+
+* show sort options and notices in Russian and Simplified Chinese by [@hxreborn](https://github.com/hxreborn) ([61c76dd](https://github.com/hxreborn/playstore-adblock/commit/61c76ddf09756d05fb8373c8a0213cb9bcaa7111)), closes [#53](https://github.com/hxreborn/playstore-adblock/issues/53)
+
+### Bug Fixes
+
+* **content:** match the device deals shelf on the home page ([#67](https://github.com/hxreborn/playstore-adblock/issues/67)) by [@ih8legal](https://github.com/ih8legal) ([8020caa](https://github.com/hxreborn/playstore-adblock/commit/8020caab9464ff086fb88c4b660e344724f4b136))
+* **hook:** keep hidden tabs off screen after a long background stay ([#69](https://github.com/hxreborn/playstore-adblock/issues/69)) by [@Solomag](https://github.com/Solomag) ([42be3d2](https://github.com/hxreborn/playstore-adblock/commit/42be3d2d2c3dc6180cce5035482bfb4f5a2f8d93))
+* **hook:** load the next page when the filters empty one ([#66](https://github.com/hxreborn/playstore-adblock/issues/66)) by [@ih8legal](https://github.com/ih8legal) ([673bf26](https://github.com/hxreborn/playstore-adblock/commit/673bf26edcc952fb9038dfce9e4ab6280d7e109f))
+* remove the empty sponsored shelf at the top of the Apps tab by [@hxreborn](https://github.com/hxreborn) ([8c9d37e](https://github.com/hxreborn/playstore-adblock/commit/8c9d37e5971565beab2bdac4d817c9a9bfec5e3d))
+* retry a failed page request when every shelf is hidden by [@hxreborn](https://github.com/hxreborn) ([0f7bd62](https://github.com/hxreborn/playstore-adblock/commit/0f7bd6275ae8eda572ac51ff68b63cbcd2899d3d))
+* **ui:** match Play Store wording in Russian and Simplified Chinese by [@hxreborn](https://github.com/hxreborn) ([d71934c](https://github.com/hxreborn/playstore-adblock/commit/d71934cd2f1c5bb00493cfbfad5fc39896280021)), closes [#53](https://github.com/hxreborn/playstore-adblock/issues/53)
+
 ## [2.5.0](https://github.com/hxreborn/playstore-adblock/compare/v2.4.1...v2.5.0) (2026-12-22)
 
 ### Features

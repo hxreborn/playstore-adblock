@@ -60,9 +60,13 @@ object PersistentNavFilter {
         val startTab = settings.startTab.name
         val hideBarWithOneTab = navHidden != null
 
-        installLaunchTracking(module, application, classLoader) {
-            runPendingRecovery(callbackMethod)
-        }
+        installLaunchTracking(
+            module,
+            application,
+            classLoader,
+            onSheetResumed = { runSheetSwitch(callbackMethod) },
+            onMainResumedAfterOverlay = { runPendingRecovery(callbackMethod) },
+        )
 
         module
             .hook(constructor)
@@ -88,8 +92,8 @@ object PersistentNavFilter {
                 val now = SystemClock.elapsedRealtime()
                 // The grace period covers the model built before the sheet is resumed; after
                 // that the sheet's lifecycle decides, however late the model arrives.
-                val isExternalNavigation =
-                    now < externalNavigationDeadline.get() || recovery.protectsNavigation()
+                val underSheet = recovery.protectsNavigation()
+                val isExternalNavigation = now < externalNavigationDeadline.get() || underSheet
                 val applyStartTab = !isExternalNavigation && now < startTabDeadline.get()
                 // The first model after a link always takes the request. If the sheet is already
                 // closed (a late model), nothing has to wait: the planner switches tabs directly.
@@ -159,13 +163,23 @@ object PersistentNavFilter {
                         resumedMain.get()?.get()?.moveTaskToBack(true)
                     }
                 }
-                // Switching tabs while the details sheet opened by the link is showing
-                // dismisses it, so the switch waits until the sheet is closed and the main
-                // activity is resumed again (see installLaunchTracking).
-                plan.externalRecoveryIndex?.let { index ->
-                    // The sheet may already be closed when a slow model arrives: recover now.
-                    if (recoveryToken != null && recovery.plan(index, recoveryToken)) {
-                        Handler(Looper.getMainLooper()).post { runPendingRecovery(callbackMethod) }
+                // The model of a link is usually built before its details sheet shows. The
+                // switch then runs once the sheet is in front, or when the main activity is
+                // resumed again if no sheet was involved (see installLaunchTracking).
+                // The sheet may already be closed when a slow model arrives: recover now.
+                var recoverNow =
+                    plan.externalRecoveryIndex?.let { index ->
+                        recoveryToken != null && recovery.plan(index, recoveryToken)
+                    } == true
+                // Play Store resets to its home tab behind the details sheet. A hidden tab must
+                // not show there either, whichever model of the link reports it.
+                originalIndices[plan.selectedPosition]
+                    .takeIf { index -> isExternalNavigation && selected >= 0 && index != selected }
+                    ?.let { index -> recoverNow = recovery.planForHiddenTab(index) || recoverNow }
+                if (isExternalNavigation) {
+                    Handler(Looper.getMainLooper()).post {
+                        if (recoverNow) runPendingRecovery(callbackMethod)
+                        runSheetSwitch(callbackMethod)
                     }
                 }
                 if (retained.size != original.size) {
@@ -261,10 +275,22 @@ object PersistentNavFilter {
         }
     }
 
+    private fun runSheetSwitch(callbackMethod: Method) {
+        val index = recovery.takeUnderOverlay(SystemClock.elapsedRealtime()) ?: return
+        val callback = latestCallback.get() ?: return
+        try {
+            Logger.debug { "tab switch under the details sheet index=$index" }
+            callbackMethod.invoke(callback, index)
+        } catch (exception: ReflectiveOperationException) {
+            Logger.warn("tab switch under the details sheet failed", exception)
+        }
+    }
+
     private fun installLaunchTracking(
         module: XposedModule,
         application: Application,
         classLoader: ClassLoader,
+        onSheetResumed: () -> Unit,
         onMainResumedAfterOverlay: () -> Unit,
     ) {
         val mainActivityClass = classLoader.loadClass(mainActivityName(application))
@@ -296,8 +322,11 @@ object PersistentNavFilter {
                     if (mainActivityClass.isInstance(activity)) {
                         resumedMain.set(WeakReference(activity))
                     }
-                    if (recovery.onActivityResumed(mainActivityClass.isInstance(activity))) {
+                    val isMain = mainActivityClass.isInstance(activity)
+                    if (recovery.onActivityResumed(isMain)) {
                         mainHandler.postAtFrontOfQueue(onMainResumedAfterOverlay)
+                    } else if (!isMain) {
+                        mainHandler.post(onSheetResumed)
                     }
                 }
 
@@ -361,6 +390,8 @@ object PersistentNavFilter {
                 )
             -> {
                 launchGeneration.incrementAndGet()
+                // A tab root link opens its own tab; only the launcher keeps a queued switch.
+                if (tabRootLink) linkGeneration.incrementAndGet()
                 externalNavigationDeadline.set(0L)
                 recovery.onLauncherLaunch()
                 // The start tab is a launch preference: apply it once for a fresh launch,
@@ -393,8 +424,8 @@ object PersistentNavFilter {
     }
 
     /**
-     * Runs [action] on the main thread unless an external link arrived since the navigation model
-     * was built: the link opened its own page and a tab switch would close it.
+     * Runs [action] on the main thread unless a link arrived since the navigation model was
+     * built: the link opened its own page or tab and a tab switch would replace it.
      *
      * A launcher launch must not cancel it. Returning to a Play Store that has been in the
      * background for long makes it reset to its home tab while the activity starts, before the
@@ -427,7 +458,7 @@ object PersistentNavFilter {
         }
     private val launchGeneration = AtomicLong(0L)
 
-    // Counts external links only, see navigateBeforeReturning.
+    // Counts links only, not launcher launches, see navigateBeforeReturning.
     private val linkGeneration = AtomicLong(0L)
     private val externalNavigationDeadline = AtomicLong(0L)
     private val recovery = ExternalRecovery()

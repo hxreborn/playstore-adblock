@@ -34,10 +34,12 @@ sealed interface ShelfMatch {
         val case: Int,
     ) : ShelfMatch
 
-    /** A shelf whose server-log bytes contain the given ASCII marker. */
+    /** A shelf whose server-log bytes contain any of the given ASCII markers. */
     data class ServerLog(
-        val marker: String,
-    ) : ShelfMatch
+        val markers: Set<String>,
+    ) : ShelfMatch {
+        constructor(vararg markers: String) : this(markers.toSet())
+    }
 }
 
 enum class FilterSwitch(
@@ -58,7 +60,8 @@ enum class FilterSwitch(
     HIDE_DEVICE_DEALS(
         "hide_device_deals",
         FilterCategory.CONTENT,
-        shelf = ShelfMatch.ServerLog("hardware_shop_deals_cluster"),
+        // The home page serves the shelf as hardware_shop_cluster_<campaign>.
+        shelf = ShelfMatch.ServerLog("hardware_shop_deals_cluster", "hardware_shop_cluster"),
     ),
     SUPPRESS_NOTIFICATION_BADGE("suppress_notification_badge", FilterCategory.ACCOUNT_MENU),
     HIDE_HELP("hide_help", FilterCategory.ACCOUNT_MENU),

@@ -293,8 +293,8 @@ class FullRemovalPolicy internal constructor(
                         it.case
                     },
                 shelfMarkers =
-                    shelves.filterIsInstance<ShelfMatch.ServerLog>().mapTo(mutableSetOf()) {
-                        it.marker
+                    shelves.filterIsInstance<ShelfMatch.ServerLog>().flatMapTo(mutableSetOf()) {
+                        it.markers
                     },
             )
         }

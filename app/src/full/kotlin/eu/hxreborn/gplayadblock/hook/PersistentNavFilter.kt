@@ -277,12 +277,13 @@ object PersistentNavFilter {
 
     private fun runSheetSwitch(callbackMethod: Method) {
         val index = recovery.takeUnderOverlay(SystemClock.elapsedRealtime()) ?: return
-        val callback = latestCallback.get() ?: return
+        val callback = latestCallback.get() ?: return recovery.onSwitchFailed(index)
         try {
             Logger.debug { "tab switch under the details sheet index=$index" }
             callbackMethod.invoke(callback, index)
         } catch (exception: ReflectiveOperationException) {
             Logger.warn("tab switch under the details sheet failed", exception)
+            recovery.onSwitchFailed(index)
         }
     }
 

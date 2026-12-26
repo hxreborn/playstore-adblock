@@ -155,6 +155,16 @@ internal class ExternalRecovery {
     }
 
     /**
+     * The switch to [index] that [takeUnderOverlay] issued did not happen. The plan is kept and
+     * the tab no longer counts as being switched to, so [takeRecovery] can still select it.
+     */
+    @Synchronized
+    fun onSwitchFailed(index: Int) {
+        if (index == switchingTo) switchingTo = NONE
+        if (index == lastSwitch) lastSwitch = NONE
+    }
+
+    /**
      * The tab index to switch to now, or null when nothing is pending, it is already selected, or
      * an overlay came back in front meanwhile (the plan then waits for the next main resume).
      */

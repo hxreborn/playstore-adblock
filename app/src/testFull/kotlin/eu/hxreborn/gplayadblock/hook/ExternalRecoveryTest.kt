@@ -91,6 +91,18 @@ class ExternalRecoveryTest {
     }
 
     @Test
+    fun `a failed switch behind the sheet is recovered when it closes`() {
+        val recovery = linkWithPlan()
+        recovery.onSelected(hiddenApps)
+        recovery.onActivityResumed(false)
+        assertEquals(search, recovery.takeUnderOverlay(0L))
+        recovery.onSwitchFailed(search)
+
+        assertTrue(recovery.onActivityResumed(true))
+        assertEquals(search, recovery.takeRecovery())
+    }
+
+    @Test
     fun `nothing is switched behind the sheet before Play Store selects a tab`() {
         val recovery = linkWithPlan()
         recovery.onSelected(-1)

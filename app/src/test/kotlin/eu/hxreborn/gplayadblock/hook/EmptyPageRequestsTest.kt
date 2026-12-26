@@ -15,16 +15,50 @@ class EmptyPageRequestsTest {
 
     private fun empty() = publishEmpty().also { requests.started(stream) }
 
+    private fun failedEmpty() =
+        requests
+            .next(stream, childCount = 0, hasMore = true, failed = true)
+            .also { requests.started(stream) }
+
     @Test
     fun `an empty page with more pages asks for the next one`() {
         assertEquals(1, empty())
     }
 
     @Test
-    fun `a page with shelves, the last page and a failed page ask for nothing`() {
+    fun `a page with shelves and the last page ask for nothing`() {
         assertNull(requests.next(stream, childCount = 3, hasMore = true, failed = false))
+        assertNull(requests.next(stream, childCount = 3, hasMore = true, failed = true))
         assertNull(requests.next(stream, childCount = 0, hasMore = false, failed = false))
-        assertNull(requests.next(stream, childCount = 0, hasMore = true, failed = true))
+        assertNull(requests.next(stream, childCount = 0, hasMore = false, failed = true))
+    }
+
+    @Test
+    fun `a failed empty page is asked for again up to the limit`() {
+        assertEquals(1, empty())
+        assertEquals(listOf(2, 3, null), List(3) { failedEmpty() })
+        requests.next(stream, childCount = 1, hasMore = true, failed = false)
+        assertEquals(1, failedEmpty())
+    }
+
+    @Test
+    fun `a waiting request is dropped when shelves arrive or the results end`() {
+        publishEmpty()
+        requests.next(stream, childCount = 1, hasMore = true, failed = false)
+        assertFalse(requests.started(stream))
+        publishEmpty()
+        requests.next(stream, childCount = 0, hasMore = false, failed = false)
+        assertFalse(requests.started(stream))
+        publishEmpty()
+        assertTrue(requests.started(stream))
+    }
+
+    @Test
+    fun `retries wait longer each time up to thirty seconds`() {
+        assertEquals(
+            listOf(2_000L, 2_000L, 4_000L, 8_000L, 16_000L, 30_000L, 30_000L),
+            (1..7).map(EmptyPageLoader::retryDelayMillis),
+        )
     }
 
     @Test

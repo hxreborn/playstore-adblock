@@ -65,7 +65,10 @@ internal object EmptyPageLoader {
                         val hasMore = chain.getArg(hasMoreIndex) == true
                         val failed = chain.getArg(errorIndex) != null
                         val attempt = requests.next(stream, children.size, hasMore, failed)
-                        if (attempt != null) request(handler, loadNext, stream, attempt)
+                        if (attempt != null) {
+                            val delay = if (failed) retryDelayMillis(attempt) else 0L
+                            request(handler, loadNext, stream, attempt, delay)
+                        }
                     }
                 } catch (exception: Exception) {
                     Logger.error("empty page check failed", exception)
@@ -80,6 +83,7 @@ internal object EmptyPageLoader {
         loadNext: Method,
         stream: Any,
         attempt: Int,
+        delay: Long,
     ) {
         if (!loadNext.declaringClass.isInstance(stream)) {
             // Another stream implementation: go back to keeping a placeholder shelf.
@@ -88,22 +92,30 @@ internal object EmptyPageLoader {
             return
         }
         // Posted, because the stream is still publishing this snapshot.
-        handler.post {
-            requests.started(stream)
-            if (!available) return@post
-            try {
-                loadNext.invoke(stream)
-                Logger.debug { "empty page: asked for the next page, attempt $attempt" }
-            } catch (exception: Exception) {
-                // This page stays empty, but the next load keeps a placeholder shelf.
-                requests.giveUp(stream)
-                Logger.error("empty page: asking for the next page failed", exception)
+        val load =
+            Runnable {
+                if (!requests.started(stream) || !available) return@Runnable
+                try {
+                    loadNext.invoke(stream)
+                    Logger.debug { "empty page: asked for the next page, attempt $attempt" }
+                } catch (exception: Exception) {
+                    // This page stays empty, but the next load keeps a placeholder shelf.
+                    requests.giveUp(stream)
+                    Logger.error("empty page: asking for the next page failed", exception)
+                }
             }
-        }
+        handler.postDelayed(load, delay)
     }
+
+    internal fun retryDelayMillis(attempt: Int): Long =
+        (FIRST_RETRY_MILLIS shl (attempt - 2).coerceIn(0, MAX_RETRY_DOUBLINGS))
+            .coerceAtMost(MAX_RETRY_MILLIS)
 
     private const val MAX_REQUESTS = 10
     private const val PLACEHOLDER_REQUESTS = 3
+    private const val FIRST_RETRY_MILLIS = 2_000L
+    private const val MAX_RETRY_MILLIS = 30_000L
+    private const val MAX_RETRY_DOUBLINGS = 4
 }
 
 /**
@@ -126,11 +138,12 @@ internal class EmptyPageRequests(
         hasMore: Boolean,
         failed: Boolean,
     ): Int? {
-        if (childCount > 0 || (!hasMore && !failed)) {
-            counts.remove(stream)
+        if (childCount > 0 || !hasMore) {
+            queued.remove(stream)
+            if (childCount > 0 || !failed) counts.remove(stream)
             return null
         }
-        if (failed || stream in queued) return null
+        if (stream in queued) return null
         val attempt = (counts[stream] ?: 0) + 1
         if (attempt > limit) return null
         counts[stream] = attempt
@@ -138,11 +151,12 @@ internal class EmptyPageRequests(
         return attempt
     }
 
-    /** The queued request is about to run, so the next empty snapshot may ask again. */
+    /**
+     * The queued request is about to run, so the next empty snapshot may ask again. False when the
+     * stream got shelves or reached its end while the request waited.
+     */
     @Synchronized
-    fun started(stream: Any) {
-        queued.remove(stream)
-    }
+    fun started(stream: Any): Boolean = queued.remove(stream)
 
     /** Makes no more requests for [stream] until a shelf arrives, as if it had reached [limit]. */
     @Synchronized

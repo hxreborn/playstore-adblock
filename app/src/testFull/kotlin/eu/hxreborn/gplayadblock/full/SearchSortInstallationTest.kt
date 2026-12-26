@@ -279,6 +279,17 @@ class SearchSortInstallationTest {
     }
 
     @Test
+    fun `a shelf filter requests the stream root for the empty page loader without sorting`() {
+        for (filter in FilterSwitch.entries.filter { it.shelf != null }) {
+            val groups = OptionalGroup.requiredBy(FilterSettings(enabled = setOf(filter)))
+            assertEquals(
+                setOf(OptionalGroup.INSTALL_SESSION_QUEUE, OptionalGroup.SEARCH_ROOT),
+                groups,
+            )
+        }
+    }
+
+    @Test
     fun `multi-app ranges fail before pagination`() {
         assertTrue(GlobalSearchCoordinator.supportsSingleItemRanges(listOf(1, 0, 1)))
         assertFalse(GlobalSearchCoordinator.supportsSingleItemRanges(listOf(1, 2, 1)))

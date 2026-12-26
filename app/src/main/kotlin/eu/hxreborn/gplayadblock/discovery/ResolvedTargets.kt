@@ -11,6 +11,12 @@ sealed interface ResolvedTargets {
         val tabDefaultInstanceField: FieldRef,
     )
 
+    data class PageLoader(
+        val snapshotConstructor: ConstructorRef,
+        val rootClassName: String,
+        val loadNext: MethodRef,
+    )
+
     data class Resolved(
         val streamDataMethod: MethodRef,
         val streamDataConstructor: ConstructorRef,
@@ -61,6 +67,8 @@ sealed interface ResolvedTargets {
         val suggestionFailure: String?,
         val spotlight: Spotlight?,
         val spotlightFailure: String?,
+        val pageLoader: PageLoader?,
+        val pageLoaderFailure: String?,
     ) : ResolvedTargets
 
     data class Missing(
@@ -80,6 +88,6 @@ sealed interface ResolvedTargets {
  */
 internal val ResolvedTargets.Resolved.hasTransientFailure: Boolean
     get() =
-        listOf(suggestionFailure, spotlightFailure).any { failure ->
+        listOf(suggestionFailure, spotlightFailure, pageLoaderFailure).any { failure ->
             failure?.contains(ResolvedTargets.TRANSIENT_FAILURE_MARKER) == true
         }

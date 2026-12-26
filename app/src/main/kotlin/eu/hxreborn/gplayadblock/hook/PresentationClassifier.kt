@@ -65,7 +65,7 @@ class PresentationClassifier(
                 GENERIC_AD_CLUSTER
             }
 
-            case == GENERIC_CLUSTER && hasAdDisclosureMetadata(payload) -> {
+            hasAdDisclosureMetadata(case, payload) -> {
                 GENERIC_AD_DISCLOSURE_CLUSTER
             }
 
@@ -75,10 +75,14 @@ class PresentationClassifier(
         }
     }
 
-    private fun hasAdDisclosureMetadata(cluster: Any): Boolean {
+    private fun hasAdDisclosureMetadata(
+        case: Int,
+        cluster: Any,
+    ): Boolean {
+        val headerField = GENERIC_CLUSTER_HEADER_FIELDS[case] ?: return false
         val genericPayload = clusterPayloadField.get(cluster) ?: return false
         val bytes = protobufToByteArrayMethod.invoke(genericPayload) as? ByteArray ?: return false
-        val header = lengthDelimitedField(bytes, 6) ?: return false
+        val header = lengthDelimitedField(bytes, headerField) ?: return false
         val controls = lengthDelimitedField(header, 7) ?: return false
         val primaryAction = lengthDelimitedField(controls, 14) ?: return false
         val overflow = lengthDelimitedField(primaryAction, 4) ?: return false
@@ -137,7 +141,7 @@ class PresentationClassifier(
         val AD_CLUSTER_CASES = setOf(69, 85, 86, 224)
         const val CLUSTER_PRESENTATION = 1
         const val CARD_PRESENTATION = 2
-        const val GENERIC_CLUSTER = 2
+        val GENERIC_CLUSTER_HEADER_FIELDS = mapOf(2 to 6, 34 to 1)
         const val AD_INFO_PRESENT = 2
         const val GENERIC_AD_CARD = -1
         const val GENERIC_AD_CLUSTER = -2

@@ -153,6 +153,8 @@ object TargetCache {
             .putOpt("suggestionFailure", targets.suggestionFailure)
             .putOpt("spotlight", targets.spotlight?.let(::encodeSpotlight))
             .putOpt("spotlightFailure", targets.spotlightFailure)
+            .putOpt("pageLoader", targets.pageLoader?.let(::encodePageLoader))
+            .putOpt("pageLoaderFailure", targets.pageLoaderFailure)
 
     private fun decodeResolved(value: JSONObject): ResolvedTargets.Resolved =
         ResolvedTargets.Resolved(
@@ -215,6 +217,8 @@ object TargetCache {
             suggestionFailure = value.optString("suggestionFailure").ifEmpty { null },
             spotlight = value.optJSONObject("spotlight")?.let(::decodeSpotlight),
             spotlightFailure = value.optString("spotlightFailure").ifEmpty { null },
+            pageLoader = value.optJSONObject("pageLoader")?.let(::decodePageLoader),
+            pageLoaderFailure = value.optString("pageLoaderFailure").ifEmpty { null },
         )
 
     private fun encodeSuggestion(value: ResolvedTargets.Suggestion): JSONObject =
@@ -237,6 +241,19 @@ object TargetCache {
         ResolvedTargets.Spotlight(
             tabAccessor = decodeMethod(value.getJSONObject("tabAccessor")),
             tabDefaultInstanceField = decodeField(value.getJSONObject("tabDefaultInstanceField")),
+        )
+
+    private fun encodePageLoader(value: ResolvedTargets.PageLoader): JSONObject =
+        JSONObject()
+            .put("snapshotConstructor", encodeConstructor(value.snapshotConstructor))
+            .put("rootClassName", value.rootClassName)
+            .put("loadNext", encodeMethod(value.loadNext))
+
+    private fun decodePageLoader(value: JSONObject): ResolvedTargets.PageLoader =
+        ResolvedTargets.PageLoader(
+            snapshotConstructor = decodeConstructor(value.getJSONObject("snapshotConstructor")),
+            rootClassName = value.getString("rootClassName"),
+            loadNext = decodeMethod(value.getJSONObject("loadNext")),
         )
 
     internal fun encodeConstructor(value: ConstructorRef): JSONObject =

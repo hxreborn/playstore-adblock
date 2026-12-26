@@ -153,14 +153,14 @@ object StreamResponseFilter {
             ) {
                 // A page with no root child left makes the Apps tab say "No results found" and
                 // never load more. Without EmptyPageLoader to ask for the next page, one root
-                // shelf the person filtered stays. It has to be a root child, or transformRoot
+                // shelf stays. It has to be a root child, or transformRoot
                 // would still drop it through an ancestor.
-                val rootChildSet = rootChildIds.toSet()
                 val keep =
-                    RemovableNodes.topmost(
-                        removableCasesById.keys.filter { isUserFilter(it) && it in rootChildSet },
+                    RemovableNodes.placeholder(
+                        rootChildIds.toSet(),
                         removableCasesById.keys,
                         parentMap,
+                        isUserFilter,
                     )
                 if (keep != null) {
                     removableIds =

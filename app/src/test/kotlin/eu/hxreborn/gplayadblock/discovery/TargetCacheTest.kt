@@ -93,7 +93,11 @@ class TargetCacheTest {
     @Test
     fun `every resolved role is written, so a new target cannot be dropped silently`() {
         val everyRolePresent =
-            RESOLVED.copy(suggestionFailure = "recorded", spotlightFailure = "recorded")
+            RESOLVED.copy(
+                suggestionFailure = "recorded",
+                spotlightFailure = "recorded",
+                pageLoaderFailure = "recorded",
+            )
         TargetCache.store(root(), key, everyRolePresent)
         val stored = File(cacheDirectory(), "targets-$targetVersion-$moduleVersion.json").readText()
 
@@ -119,6 +123,15 @@ class TargetCacheTest {
         TargetCache.store(root(), key, withoutSpotlight)
 
         assertEquals(withoutSpotlight, TargetCache.load(root(), key))
+    }
+
+    @Test
+    fun `an optional page loader target is preserved when absent`() {
+        val withoutPageLoader =
+            RESOLVED.copy(pageLoader = null, pageLoaderFailure = "no candidate")
+        TargetCache.store(root(), key, withoutPageLoader)
+
+        assertEquals(withoutPageLoader, TargetCache.load(root(), key))
     }
 
     @Test

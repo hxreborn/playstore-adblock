@@ -3,6 +3,7 @@ package eu.hxreborn.gplayadblock.full
 import eu.hxreborn.gplayadblock.discovery.ConstructorRef
 import eu.hxreborn.gplayadblock.discovery.FieldRef
 import eu.hxreborn.gplayadblock.discovery.MethodRef
+import eu.hxreborn.gplayadblock.discovery.StreamPagingResolver
 import eu.hxreborn.gplayadblock.hook.SearchSortInstallation
 import eu.hxreborn.gplayadblock.settings.prefs.FilterSettings
 import eu.hxreborn.gplayadblock.settings.prefs.FilterSwitch
@@ -18,10 +19,10 @@ class SearchSortInstallationTest {
     fun `snapshot matcher reserves the first parameter for a key`() {
         val tail = listOf("boolean", "java.lang.Throwable")
         assertTrue(
-            OptionalDexKitResolver.hasSnapshotKeyFirst(listOf("Key", "java.util.List") + tail),
+            StreamPagingResolver.hasSnapshotKeyFirst(listOf("Key", "java.util.List") + tail),
         )
         assertFalse(
-            OptionalDexKitResolver.hasSnapshotKeyFirst(listOf("java.util.List", "Key") + tail),
+            StreamPagingResolver.hasSnapshotKeyFirst(listOf("java.util.List", "Key") + tail),
         )
     }
 
@@ -279,13 +280,10 @@ class SearchSortInstallationTest {
     }
 
     @Test
-    fun `a shelf filter requests the stream root for the empty page loader without sorting`() {
+    fun `a shelf filter requests no search groups without sorting`() {
         for (filter in FilterSwitch.entries.filter { it.shelf != null }) {
             val groups = OptionalGroup.requiredBy(FilterSettings(enabled = setOf(filter)))
-            assertEquals(
-                setOf(OptionalGroup.INSTALL_SESSION_QUEUE, OptionalGroup.SEARCH_ROOT),
-                groups,
-            )
+            assertEquals(setOf(OptionalGroup.INSTALL_SESSION_QUEUE), groups)
         }
     }
 

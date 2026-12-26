@@ -3,9 +3,9 @@ package eu.hxreborn.gplayadblock.hook
 import android.os.Handler
 import android.os.Looper
 import eu.hxreborn.gplayadblock.Logger
+import eu.hxreborn.gplayadblock.discovery.ResolvedTargets
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
-import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
@@ -35,10 +35,12 @@ internal object EmptyPageLoader {
 
     fun install(
         module: XposedModule,
-        snapshotConstructor: Constructor<*>,
-        rootClass: Class<*>,
-        loadNext: Method,
+        classLoader: ClassLoader,
+        targets: ResolvedTargets.PageLoader,
     ) {
+        val snapshotConstructor = targets.snapshotConstructor.resolve(classLoader)
+        val rootClass = classLoader.loadClass(targets.rootClassName)
+        val loadNext = targets.loadNext.resolve(classLoader)
         val types = snapshotConstructor.parameterTypes
         val streamIndex =
             types.indices.single { index ->

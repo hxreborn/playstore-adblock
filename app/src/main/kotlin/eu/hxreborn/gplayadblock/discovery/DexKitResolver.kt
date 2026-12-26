@@ -639,6 +639,7 @@ object DexKitResolver {
             optional("spotlight") {
                 resolveSpotlight(bridge, protobuf.newBuilderMethod.declaredClassName)
             }
+        val pageLoaderResult = optional("page loader") { resolvePageLoader(bridge) }
 
         return ResolvedTargets.Resolved(
             streamDataMethod = streamMethod.toRef(),
@@ -690,6 +691,8 @@ object DexKitResolver {
             suggestionFailure = (suggestionResult as? Resolution.Failure)?.reason,
             spotlight = (spotlightResult as? Resolution.Success)?.value,
             spotlightFailure = (spotlightResult as? Resolution.Failure)?.reason,
+            pageLoader = (pageLoaderResult as? Resolution.Success)?.value,
+            pageLoaderFailure = (pageLoaderResult as? Resolution.Failure)?.reason,
         )
     }
 
@@ -1225,6 +1228,21 @@ object DexKitResolver {
             ),
         )
     }
+
+    private fun resolvePageLoader(bridge: DexKitBridge): Resolution<ResolvedTargets.PageLoader> =
+        try {
+            val constructor = StreamPagingResolver.snapshotConstructor(bridge)
+            Resolution.Success(
+                ResolvedTargets.PageLoader(
+                    snapshotConstructor = constructor.toConstructorRef(),
+                    rootClassName =
+                        StreamPagingResolver.rootPublisher(constructor).declaredClassName,
+                    loadNext = StreamPagingResolver.loadNext(bridge).toRef(),
+                ),
+            )
+        } catch (failure: ResolutionFailure) {
+            fail(failure.message.orEmpty())
+        }
 
     private fun fail(reason: String): Resolution<Nothing> = Resolution.Failure(reason)
 

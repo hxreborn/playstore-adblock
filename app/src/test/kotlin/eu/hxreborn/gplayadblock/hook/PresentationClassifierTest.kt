@@ -100,6 +100,40 @@ class PresentationClassifierTest {
     }
 
     @Test
+    fun `a shelf with its header in field 1 carrying the ad disclosure control is an ad`() {
+        val presentation =
+            cluster(
+                case = HEADER_FIRST_CLUSTER_CASE,
+                payload =
+                    disclosurePayload(
+                        overflowEnum = AD_DISCLOSURE_ENUM,
+                        withLink = true,
+                        headerField = 1,
+                    ),
+            )
+        assertEquals(
+            PresentationClassifier.GENERIC_AD_DISCLOSURE_CLUSTER,
+            classifier.classify(presentation),
+        )
+    }
+
+    @Test
+    fun `a shelf with its header in field 1 and no ad disclosure control is organic`() {
+        val titleOnly = lengthDelimited(1, lengthDelimited(1, "Popular apps".toByteArray()))
+        val withoutLink =
+            disclosurePayload(
+                overflowEnum = AD_DISCLOSURE_ENUM,
+                withLink = false,
+                headerField = 1,
+            )
+        for (payload in listOf(titleOnly, withoutLink)) {
+            val presentation = cluster(case = HEADER_FIRST_CLUSTER_CASE, payload = payload)
+            assertEquals(HEADER_FIRST_CLUSTER_CASE, classifier.classify(presentation))
+            assertFalse(classifier.isAd(classifier.classify(presentation)))
+        }
+    }
+
+    @Test
     fun `a disclosure control with another overflow enum is not an ad`() {
         val presentation =
             cluster(
@@ -180,12 +214,16 @@ class PresentationClassifierTest {
     private fun disclosurePayload(
         overflowEnum: Int,
         withLink: Boolean,
+        headerField: Int = 6,
     ): ByteArray {
         val overflow = varint(1, overflowEnum.toLong())
         val primaryAction =
             lengthDelimited(4, overflow) +
                 if (withLink) lengthDelimited(10, varint(1, 1)) else ByteArray(0)
-        return lengthDelimited(6, lengthDelimited(7, lengthDelimited(14, primaryAction)))
+        return lengthDelimited(
+            headerField,
+            lengthDelimited(7, lengthDelimited(14, primaryAction)),
+        )
     }
 
     private fun lengthDelimited(
@@ -229,6 +267,7 @@ class PresentationClassifierTest {
         const val CLUSTER_PRESENTATION_KIND = 1
         const val CARD_PRESENTATION_KIND = 2
         const val GENERIC_CLUSTER_CASE = 2
+        const val HEADER_FIRST_CLUSTER_CASE = 34
         const val ITEM_AD_INFO_BIT = 2
         const val AD_DISCLOSURE_ENUM = 3
     }

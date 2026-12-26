@@ -10,6 +10,7 @@ import eu.hxreborn.gplayadblock.discovery.DexKitResolver
 import eu.hxreborn.gplayadblock.discovery.HookGroup
 import eu.hxreborn.gplayadblock.discovery.ResolvedTargets
 import eu.hxreborn.gplayadblock.discovery.TargetCache
+import eu.hxreborn.gplayadblock.hook.EmptyPageLoader
 import eu.hxreborn.gplayadblock.hook.PresentationClassifier
 import eu.hxreborn.gplayadblock.hook.SearchSuggestionFilter
 import eu.hxreborn.gplayadblock.hook.SpotlightHeaderFilter
@@ -160,6 +161,9 @@ class PlayStoreAdblockModule : XposedModule() {
         targets.spotlightFailure?.let { reason ->
             Logger.warn("spotlight header targets unresolved reason=$reason")
         }
+        targets.pageLoaderFailure?.let { reason ->
+            Logger.warn("page loader targets unresolved reason=$reason")
+        }
         val mismatches = HookGroup.inputMismatches(targets)
 
         fun sponsored() = PresentationClassifier.from(classLoader, targets)
@@ -196,6 +200,11 @@ class PlayStoreAdblockModule : XposedModule() {
             targets.spotlight?.let { spotlight ->
                 install(HookGroup.SPOTLIGHT, mismatches) {
                     SpotlightHeaderFilter.install(this, classLoader, targets, spotlight)
+                }
+            },
+            targets.pageLoader?.let { pageLoader ->
+                install(HookGroup.PAGE_LOADER, mismatches) {
+                    EmptyPageLoader.install(this, classLoader, pageLoader)
                 }
             },
         ).toSet()

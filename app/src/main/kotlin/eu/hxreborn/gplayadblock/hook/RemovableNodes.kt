@@ -45,6 +45,17 @@ internal object RemovableNodes {
         return candidates.firstOrNull { it !in hidden }
     }
 
+    fun <T> placeholder(
+        roots: Set<T>,
+        removable: Set<T>,
+        parents: Map<T, Parent<T>>,
+        isUserFilter: (T) -> Boolean,
+    ): T? {
+        val removableRoots = removable.filter(roots::contains)
+        return topmost(removableRoots.filter(isUserFilter), removable, parents)
+            ?: topmost(removableRoots.filter { parents[it]?.paginated == true }, removable, parents)
+    }
+
     /** The ids of [all] that stay on the page: not removable and not below a removable node. */
     fun <T> survivors(
         all: Collection<T>,

@@ -85,5 +85,16 @@ internal object SampleTargets {
                     tabDefaultInstanceField = field("spotlightTabDefault"),
                 ),
             spotlightFailure = null,
+            pageLoader =
+                ResolvedTargets.PageLoader(
+                    snapshotConstructor =
+                        ConstructorRef(
+                            className = "snapshot",
+                            paramTypeNames = listOf("key", "java.util.List", "boolean"),
+                        ),
+                    rootClassName = "root",
+                    loadNext = method("loadNext"),
+                ),
+            pageLoaderFailure = null,
         )
 }

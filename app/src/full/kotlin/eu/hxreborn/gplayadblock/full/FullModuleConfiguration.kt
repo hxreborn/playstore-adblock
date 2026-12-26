@@ -15,7 +15,6 @@ import eu.hxreborn.gplayadblock.discovery.TargetCache
 import eu.hxreborn.gplayadblock.hook.AccountMenuFilter
 import eu.hxreborn.gplayadblock.hook.AiPlanFilter
 import eu.hxreborn.gplayadblock.hook.AutoUpdateCardFilter
-import eu.hxreborn.gplayadblock.hook.EmptyPageLoader
 import eu.hxreborn.gplayadblock.hook.ItemStatsRecorder
 import eu.hxreborn.gplayadblock.hook.ManageAppsFilter
 import eu.hxreborn.gplayadblock.hook.PersistentNavFilter
@@ -145,9 +144,6 @@ class FullModuleConfiguration(
                 "search scroll unresolved reason=$it",
             )
         }
-        if (settings.enabled.any { it.shelf != null }) {
-            optionalTargets.searchRoot?.let(::installEmptyPageLoader)
-        }
         val installed =
             groups
                 .filter {
@@ -174,21 +170,6 @@ class FullModuleConfiguration(
                     "requested=${groups.joinToString(",", "[", "]") { it.label }}",
             )
         })
-    }
-
-    private fun installEmptyPageLoader(root: SearchRootTargets) {
-        try {
-            EmptyPageLoader.install(
-                module,
-                root.snapshotConstructor.resolve(classLoader),
-                classLoader.loadClass(root.rootClassName),
-                root.loadNext.resolve(classLoader),
-            )
-        } catch (exception: Exception) {
-            Logger.error("empty page loader unavailable, keeping a placeholder shelf", exception)
-        } catch (error: LinkageError) {
-            Logger.error("empty page loader unavailable, keeping a placeholder shelf", error)
-        }
     }
 
     private fun optionalTargets(groups: Set<OptionalGroup>): OptionalTargets {

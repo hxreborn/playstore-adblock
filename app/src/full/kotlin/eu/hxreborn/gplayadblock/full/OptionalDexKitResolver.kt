@@ -4,6 +4,8 @@ import eu.hxreborn.gplayadblock.discovery.ConstructorRef
 import eu.hxreborn.gplayadblock.discovery.DexKitResolver
 import eu.hxreborn.gplayadblock.discovery.FieldRef
 import eu.hxreborn.gplayadblock.discovery.MethodRef
+import eu.hxreborn.gplayadblock.discovery.ResolutionFailure
+import eu.hxreborn.gplayadblock.discovery.StreamPagingResolver
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.annotations.DexKitExperimentalApi
 import org.luckypray.dexkit.query.enums.MatchType
@@ -46,7 +48,6 @@ object OptionalDexKitResolver {
             "Bulk scheduling self-update with policies",
         )
     private const val ITEM_PREFETCH_ANCHOR = "HANDLE_ITEM_PREFETCH_START"
-    private const val STREAM_SNAPSHOT_ANCHOR = "Snapshot{%s,%s,%s,%s}"
     private const val SEARCH_FILTER_BAR_ANCHOR = "FilterBar#"
     private const val MY_APPS_FLAGS = "MyAppsV3"
     private const val AI_PLAN_DISABLED_FLAG = "45799882"
@@ -202,7 +203,7 @@ object OptionalDexKitResolver {
         knownKeyType: String?,
     ): ApkTargets {
         val anchored = AnchoredClasses(bridge, groups.flatMap { anchorsByGroup.getValue(it) })
-        val snapshot by lazy { runCatching { resolveSnapshotConstructor(bridge) } }
+        val snapshot by lazy { runCatching { StreamPagingResolver.snapshotConstructor(bridge) } }
         val scroll =
             if (OptionalGroup.SEARCH_ROOT in groups) {
                 attempt("search scroll") { resolveSearchScroll(bridge) }
@@ -1151,39 +1152,11 @@ object OptionalDexKitResolver {
         return SearchOrderTargets(methods.map { it.toRef() }.sortedBy(MethodRef::className))
     }
 
-    private fun resolveSnapshotConstructor(bridge: DexKitBridge): MethodData {
-        val snapshots =
-            bridge
-                .findMethod {
-                    matcher { usingStrings(STREAM_SNAPSHOT_ANCHOR) }
-                }.filter {
-                    it.returnTypeName == "java.lang.String" &&
-                        !Modifier.isStatic(it.modifiers)
-                }
-        val snapshot =
-            snapshots.singleOrNull()
-                ?: throw ResolutionFailure("stream snapshot methods=${snapshots.size}")
-        val constructors =
-            snapshot.declaredClass?.methods.orEmpty().filter { method ->
-                method.isConstructor && hasSnapshotKeyFirst(method.paramTypeNames)
-            }
-        return constructors.singleOrNull()
-            ?: throw ResolutionFailure("stream snapshot constructors=${constructors.size}")
-    }
-
     private fun resolveSearchRoot(
         bridge: DexKitBridge,
         constructor: MethodData,
     ): SearchRootTargets {
-        val roots =
-            constructor.callers.filter { method ->
-                !Modifier.isStatic(method.modifiers) && method.returnTypeName == "void" &&
-                    method.paramCount == 1 &&
-                    method.declaredClassName != constructor.declaredClassName
-            }
-        val root =
-            roots.singleOrNull()
-                ?: throw ResolutionFailure("stream root callers=${roots.size}")
+        val root = StreamPagingResolver.rootPublisher(constructor)
         val handlers =
             bridge.findClass {
                 matcher { usingStrings = listOf("StreamNodeHandler has already been initialized.") }
@@ -1208,17 +1181,7 @@ object OptionalDexKitResolver {
         val refresh =
             refreshMethods.singleOrNull()
                 ?: throw ResolutionFailure("stream refresh methods=${refreshMethods.size}")
-        val loadMethods =
-            bridge
-                .findMethod {
-                    matcher { usingStrings("StreamDataStore is not initialized.") }
-                }.filter {
-                    !Modifier.isStatic(it.modifiers) && it.paramCount == 0 &&
-                        it.returnTypeName == "void"
-                }
-        val loadNext =
-            loadMethods.singleOrNull()
-                ?: throw ResolutionFailure("stream load methods=${loadMethods.size}")
+        val loadNext = StreamPagingResolver.loadNext(bridge)
         return SearchRootTargets(
             constructor.toConstructorRef(),
             root.declaredClassName,
@@ -1536,10 +1499,6 @@ object OptionalDexKitResolver {
 
     private fun Resolution.success(): Any? = (this as? Resolution.Success)?.value
 
-    private class ResolutionFailure(
-        reason: String,
-    ) : RuntimeException(reason)
-
     private fun MethodData.toRef(): MethodRef =
         MethodRef(
             className = declaredClassName,
@@ -1553,12 +1512,4 @@ object OptionalDexKitResolver {
 
     private fun FieldData.toRef(): FieldRef =
         FieldRef(className = declaredClassName, fieldName = fieldName)
-
-    internal fun hasSnapshotKeyFirst(types: List<String>): Boolean =
-        types.firstOrNull()?.let {
-            it !in primitiveTypes &&
-                it !in setOf("java.util.List", "java.lang.Throwable", "java.lang.String") &&
-                types.count { type -> type == "java.util.List" } == 1 &&
-                "boolean" in types && "java.lang.Throwable" in types
-        } == true
 }

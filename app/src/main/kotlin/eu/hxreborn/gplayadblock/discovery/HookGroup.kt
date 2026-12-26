@@ -8,6 +8,7 @@ enum class HookGroup(
     CACHE("cache"),
     RESPONSE("response"),
     SPOTLIGHT("spotlight"),
+    PAGE_LOADER("page-loader"),
     ;
 
     companion object {

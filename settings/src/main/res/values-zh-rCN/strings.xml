@@ -159,6 +159,14 @@
     <string name="hide_shorts_and_dramas_summary">移除 Play 短视频和短剧栏目</string>
     <string name="hide_device_deals">隐藏设备优惠</string>
     <string name="hide_device_deals_summary">移除「为你推荐的优惠」栏目，即 Google Store 设备优惠</string>
+    <string name="hide_webcomic_previews">隐藏网络漫画预览</string>
+    <string name="hide_webcomic_previews_summary">移除网络漫画预览栏目</string>
+    <string name="hide_manga_previews">隐藏漫画预览</string>
+    <string name="hide_manga_previews_summary">移除漫画预览栏目</string>
+    <string name="hide_movies_and_tv">隐藏电影和电视推荐</string>
+    <string name="hide_movies_and_tv_summary">移除电影和电视推荐栏目</string>
+    <string name="hide_sports_shelves">隐藏体育栏目</string>
+    <string name="hide_sports_shelves_summary">移除 NFL、NBA 等赛事的观看推荐栏目</string>
     <string name="hide_content_from_apps">隐藏来自你的应用的内容</string>
     <string name="hide_content_from_apps_summary">移除汇总你的应用内容的栏目</string>
     <string name="sort_search_results">排序搜索结果</string>

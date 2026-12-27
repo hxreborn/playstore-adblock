@@ -170,6 +170,8 @@
     <string name="hide_shorts_and_dramas_summary">Убирает разделы Play Shorts и коротких драм</string>
     <string name="hide_device_deals">Скрывать предложения для устройств</string>
     <string name="hide_device_deals_summary">Убирает раздел «Предложения для вас» со скидками на устройства Google Store</string>
+    <string name="hide_sports_shelves">Скрывать спортивные разделы</string>
+    <string name="hide_sports_shelves_summary">Убирает разделы с трансляциями матчей NFL, NBA и других лиг</string>
     <string name="sort_search_results">Сортировать результаты поиска</string>
     <string name="sort_search_results_summary">Добавляет кнопку «Сортировка» в результаты поиска на телефонах</string>
     <string name="minimum_ratings_title">Минимум оценок для сортировки «По рейтингу»</string>

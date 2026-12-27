@@ -180,8 +180,8 @@
     <string name="hide_movies_and_tv_summary">Removes the movies and TV picks shelf</string>
     <string name="hide_sports_shelves">Hide sports shelves</string>
     <string name="hide_sports_shelves_summary">Removes shelves like Stream upcoming NFL games</string>
-    <string name="hide_content_from_apps">Hide content from your apps</string>
-    <string name="hide_content_from_apps_summary">Removes the Content from your apps and Collections shelves</string>
+    <string name="hide_content_from_apps">Hide Collections</string>
+    <string name="hide_content_from_apps_summary">Removes the Explore your Collections shelf</string>
     <string name="sort_search_results">Sort search results</string>
     <string name="sort_search_results_summary">Adds a Sort chip to search results on phones</string>
     <string name="minimum_ratings_title">Minimum ratings for Highest rated</string>

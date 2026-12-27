@@ -26,7 +26,7 @@ rm -f gplay-adblock-v*.apk gplay-adblock-v*-SHA256SUMS.txt
 (cd tools && python3 -m unittest discover -p 'test_*.py')
 CHECK_DIRECTORY=$(mktemp -d)
 trap 'rm -rf "$CHECK_DIRECTORY"' EXIT
-curl -fsSL -o "$CHECK_DIRECTORY/mirror-README.md" \
+curl -fsSL --retry 5 -o "$CHECK_DIRECTORY/mirror-README.md" \
   https://raw.githubusercontent.com/Xposed-Modules-Repo/eu.hxreborn.gplayadblock/main/README.md
 python3 tools/check_compat_tables.py play-store-compatibility.yaml README.md README.zh-CN.md "$CHECK_DIRECTORY/mirror-README.md"
 

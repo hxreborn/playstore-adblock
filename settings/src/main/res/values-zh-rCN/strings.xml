@@ -161,6 +161,8 @@
     <string name="hide_device_deals_summary">移除「为你推荐的优惠」栏目，即 Google Store 设备优惠</string>
     <string name="hide_webcomic_previews">隐藏网络漫画预览</string>
     <string name="hide_webcomic_previews_summary">移除网络漫画预览栏目</string>
+    <string name="hide_manga_previews">隐藏漫画预览</string>
+    <string name="hide_manga_previews_summary">移除漫画预览栏目</string>
     <string name="sort_search_results">排序搜索结果</string>
     <string name="sort_search_results_summary">在手机端搜索结果中添加「排序」选项</string>
     <string name="minimum_ratings_title">「评分最高」的最低评价数</string>

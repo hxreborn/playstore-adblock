@@ -1,6 +1,6 @@
 [versions]
 aboutlibraries = "15.3.0"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 agp = "9.5.3"
 composeBom = "2026.12.00"
 composePreferences = "2.2.0"

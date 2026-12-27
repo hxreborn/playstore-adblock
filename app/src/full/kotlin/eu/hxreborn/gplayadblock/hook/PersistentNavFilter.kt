@@ -121,6 +121,7 @@ object PersistentNavFilter {
                         isExternalNavigation = isExternalNavigation,
                         externalRecoveryRequested = externalRecoveryRequested,
                         previousSelected = previousSelected,
+                        isRecreating = now < recreationDeadline.get(),
                     )
                 if (plan.consumesStartTab) {
                     startTabDeadline.set(0L)
@@ -302,10 +303,10 @@ object PersistentNavFilter {
                     activity: Activity,
                     savedInstanceState: Bundle?,
                 ) {
+                    if (!mainActivityClass.isInstance(activity)) return
                     // A recreated activity (rotation, process restore) is not a new launch.
-                    if (savedInstanceState != null ||
-                        !mainActivityClass.isInstance(activity)
-                    ) {
+                    if (savedInstanceState != null) {
+                        onMainRecreated()
                         return
                     }
                     lastSelected.set(null)
@@ -346,14 +347,8 @@ object PersistentNavFilter {
             },
         )
 
-        generateSequence(mainActivityClass as Class<*>) { type -> type.superclass }
-            .flatMap { type -> type.declaredMethods.asSequence() }
-            .filter { method ->
-                method.name == "onNewIntent" &&
-                    method.parameterTypes.contentEquals(arrayOf(Intent::class.java))
-            }.distinct()
+        declaredInHierarchy(mainActivityClass, "onNewIntent", Intent::class.java)
             .forEach { method ->
-                method.isAccessible = true
                 module
                     .hook(method)
                     .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
@@ -362,6 +357,35 @@ object PersistentNavFilter {
                         chain.proceed()
                     }
             }
+        declaredInHierarchy(mainActivityClass, "recreate")
+            .forEach { method ->
+                module
+                    .hook(method)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept { chain ->
+                        if (mainActivityClass.isInstance(chain.thisObject)) onMainRecreated()
+                        chain.proceed()
+                    }
+            }
+    }
+
+    private fun declaredInHierarchy(
+        activityClass: Class<*>,
+        name: String,
+        vararg parameterTypes: Class<*>,
+    ): List<Method> =
+        generateSequence(activityClass) { type -> type.superclass }
+            .flatMap { type -> type.declaredMethods.asSequence() }
+            .filter { method ->
+                method.name == name && method.parameterTypes.contentEquals(parameterTypes)
+            }.distinct()
+            .onEach { method -> method.isAccessible = true }
+            .toList()
+
+    private fun onMainRecreated() {
+        recreationDeadline.set(SystemClock.elapsedRealtime() + RECREATION_GRACE_MILLIS)
+        lastSelected.set(null)
+        launchGeneration.incrementAndGet()
     }
 
     private fun updateLaunchState(
@@ -469,7 +493,9 @@ object PersistentNavFilter {
     private val lastSelected = AtomicReference<Int?>(null)
     private val resumedMain = AtomicReference<WeakReference<Activity>?>(null)
     private val startTabDeadline = AtomicLong(0L)
+    private val recreationDeadline = AtomicLong(0L)
 
     private const val EXTERNAL_NAVIGATION_GRACE_MILLIS = 2_000L
     private const val START_TAB_WINDOW_MILLIS = 10_000L
+    private const val RECREATION_GRACE_MILLIS = 2_000L
 }

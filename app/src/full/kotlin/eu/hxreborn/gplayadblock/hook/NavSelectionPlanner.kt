@@ -31,6 +31,7 @@ internal object NavSelectionPlanner {
         isExternalNavigation: Boolean,
         externalRecoveryRequested: Boolean,
         previousSelected: Int? = null,
+        isRecreating: Boolean = false,
     ): Plan {
         require(retainedTypes.isNotEmpty() && retainedTypes.size == retainedIndices.size)
         val currentPosition = retainedIndices.indexOf(selected)
@@ -66,8 +67,10 @@ internal object NavSelectionPlanner {
         // When the home tab is hidden, the fallback tab stands in for it: Back from the fallback
         // tab selects the hidden home tab, which would only lead back to the fallback tab again.
         val leavesApp =
-            currentPosition < 0 &&
+            selected >= 0 &&
+                currentPosition < 0 &&
                 !isExternalNavigation &&
+                !isRecreating &&
                 previousSelected == retainedIndices[fallbackPosition]
         return Plan(
             selectedPosition = selectedPosition,

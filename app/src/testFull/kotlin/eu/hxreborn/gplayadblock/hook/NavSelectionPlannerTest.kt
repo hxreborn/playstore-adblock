@@ -19,6 +19,7 @@ class NavSelectionPlannerTest {
         external: Boolean = false,
         externalRecovery: Boolean = false,
         previous: Int? = null,
+        recreating: Boolean = false,
     ) = NavSelectionPlanner.plan(
         retainedTypes = types,
         retainedIndices = indices,
@@ -28,6 +29,7 @@ class NavSelectionPlannerTest {
         isExternalNavigation = external,
         externalRecoveryRequested = externalRecovery,
         previousSelected = previous,
+        isRecreating = recreating,
     )
 
     @Test
@@ -54,6 +56,20 @@ class NavSelectionPlannerTest {
     fun `a launch onto a hidden home tab never leaves Play Store`() {
         assertFalse(plan(selected = 3, previous = null).leavesApp)
         assertFalse(plan(selected = 3, external = true, previous = 1).leavesApp)
+    }
+
+    @Test
+    fun `a hidden home tab selected while Play Store recreates its screen is no Back`() {
+        val plan = plan(selected = 3, previous = 1, recreating = true)
+        assertFalse(plan.leavesApp)
+        assertEquals(1, plan.navigateToIndex)
+    }
+
+    @Test
+    fun `a model without a selected tab is no Back`() {
+        val plan = plan(selected = -1, previous = 1)
+        assertFalse(plan.leavesApp)
+        assertEquals(1, plan.navigateToIndex)
     }
 
     @Test

@@ -25,6 +25,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Check and build
         run: >-

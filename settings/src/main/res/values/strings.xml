@@ -176,6 +176,8 @@
     <string name="hide_webcomic_previews_summary">Removes the webcomics preview shelf</string>
     <string name="hide_manga_previews">Hide manga previews</string>
     <string name="hide_manga_previews_summary">Removes the manga preview shelf</string>
+    <string name="hide_movies_and_tv">Hide movies and TV picks</string>
+    <string name="hide_movies_and_tv_summary">Removes the movies and TV picks shelf</string>
     <string name="sort_search_results">Sort search results</string>
     <string name="sort_search_results_summary">Adds a Sort chip to search results on phones</string>
     <string name="minimum_ratings_title">Minimum ratings for Highest rated</string>

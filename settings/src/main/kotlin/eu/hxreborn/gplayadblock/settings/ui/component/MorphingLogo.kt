@@ -129,24 +129,33 @@ fun MorphingLogo(
             .graphicsLayer()
             .drawWithCache {
                 val center = size.center
+                val unspun = Path()
+                var unspunIndex = -1
+                var unspunProgress = 0f
                 onDrawWithContent {
                     val progress = cycle.value + pulse.morph.value
                     val whole = floor(progress)
                     val index = Math.floorMod(whole.toInt(), LogoMorphs.size)
                     val segment = ((progress - whole) / MORPH_SHARE).coerceIn(0f, 1f)
-                    val shape =
+                    val eased = easing.transform(segment)
+                    if (index != unspunIndex || eased != unspunProgress) {
+                        unspunIndex = index
+                        unspunProgress = eased
                         fitted(
-                            LogoMorphs[index].toPath(easing.transform(segment), path),
+                            LogoMorphs[index].toPath(eased, unspun),
                             size,
                             LogoScale,
                             scaleMatrix,
                         )
+                    }
+                    path.rewind()
+                    path.addPath(unspun)
                     spinMatrix.reset()
                     spinMatrix.translate(center.x, center.y)
                     spinMatrix.rotateZ(rotation.value)
                     spinMatrix.translate(-center.x, -center.y)
-                    shape.transform(spinMatrix)
-                    clipPath(shape) { this@onDrawWithContent.drawContent() }
+                    path.transform(spinMatrix)
+                    clipPath(path) { this@onDrawWithContent.drawContent() }
                 }
             },
         contentAlignment = Alignment.Center,

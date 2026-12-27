@@ -63,6 +63,16 @@ enum class FilterSwitch(
         // The home page serves the shelf as hardware_shop_cluster_<campaign>.
         shelf = ShelfMatch.ServerLog("hardware_shop_deals_cluster", "hardware_shop_cluster"),
     ),
+    HIDE_WEBCOMIC_PREVIEWS(
+        "hide_webcomic_previews",
+        FilterCategory.CONTENT,
+        shelf = ShelfMatch.ServerLog("COMIC_PRE_READ_WEBTOON"),
+    ),
+    HIDE_MANGA_PREVIEWS(
+        "hide_manga_previews",
+        FilterCategory.CONTENT,
+        shelf = ShelfMatch.ServerLog("COMIC_PRE_READ_MANGA"),
+    ),
     HIDE_MOVIES_AND_TV(
         "hide_movies_and_tv",
         FilterCategory.CONTENT,

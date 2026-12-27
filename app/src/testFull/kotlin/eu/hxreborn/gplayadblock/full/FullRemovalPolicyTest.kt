@@ -1,5 +1,8 @@
 package eu.hxreborn.gplayadblock.full
 
+import eu.hxreborn.gplayadblock.discovery.FieldRef
+import eu.hxreborn.gplayadblock.discovery.MethodRef
+import eu.hxreborn.gplayadblock.discovery.SampleTargets
 import eu.hxreborn.gplayadblock.hook.PresentationClassifier
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.AdMetadata
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.AppCard
@@ -9,6 +12,8 @@ import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.Cluster
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.GenericPayload
 import eu.hxreborn.gplayadblock.hook.PresentationClassifierTest.Presentation
 import eu.hxreborn.gplayadblock.hook.ProtoEditor
+import eu.hxreborn.gplayadblock.settings.prefs.FilterCategory
+import eu.hxreborn.gplayadblock.settings.prefs.FilterSettings
 import eu.hxreborn.gplayadblock.settings.prefs.FilterSwitch
 import eu.hxreborn.gplayadblock.settings.prefs.ShelfMatch
 import org.junit.Assert.assertEquals
@@ -176,6 +181,50 @@ class FullRemovalPolicyTest {
         assertFalse(policy().isRemovable(policy().classify(presentation)))
         val on = policy(hideSearchPromotions = true)
         assertEquals(FullRemovalPolicy.SEARCH_PROMOTION_CLUSTER, on.classify(presentation))
+    }
+
+    @Test
+    fun `each content switch removes its own content and nothing else`() {
+        val samples =
+            mapOf(
+                FilterSwitch.HIDE_PRE_REGISTRATION_GAMES to
+                    cluster(2, serverLogs = "promotion_3000000d51_pre_registration_games"),
+                FilterSwitch.HIDE_SEARCH_PROMOTIONS to
+                    cluster(
+                        67,
+                        serverLogs = "search_quality_cluster_COLLAPSED_DEV_SUCCESS_CLUSTER_0",
+                    ),
+                FilterSwitch.HIDE_SHORTS_AND_DRAMAS to cluster(SHORTS_AND_DRAMAS_CLUSTER),
+                FilterSwitch.HIDE_DEVICE_DEALS to
+                    cluster(MULTI_CONTENT_CLUSTER, serverLogs = DEVICE_DEALS_MARKER),
+                FilterSwitch.HIDE_WEBCOMIC_PREVIEWS to
+                    cluster(MULTI_CONTENT_CLUSTER, serverLogs = "COMIC_PRE_READ_WEBTOON"),
+                FilterSwitch.HIDE_MANGA_PREVIEWS to
+                    cluster(
+                        37,
+                        serverLogs = "COMIC_PRE_READ_MANGA",
+                    ),
+                FilterSwitch.HIDE_MOVIES_AND_TV to
+                    cluster(106, serverLogs = "media_and_entertainment_engagement_content_cluster"),
+                FilterSwitch.HIDE_SPORTS_SHELVES to
+                    cluster(164, serverLogs = "apps_sports_cluster_/m/05jvx"),
+                FilterSwitch.HIDE_CONTENT_FROM_APPS to cluster(145),
+            )
+        val contentSwitches =
+            FilterSwitch.entries.filter { it.category == FilterCategory.CONTENT } -
+                setOf(FilterSwitch.HIDE_LIVE_OPS, FilterSwitch.SORT_SEARCH_RESULTS)
+        assertEquals(contentSwitches.toSet(), samples.keys)
+        for (switch in contentSwitches) {
+            val policy =
+                FullRemovalPolicy.from(
+                    sponsored,
+                    javaClass.classLoader!!,
+                    targets,
+                    FilterSettings(enabled = setOf(switch)),
+                )
+            val removed = samples.filterValues { policy.isRemovable(policy.classify(it)) }.keys
+            assertEquals(setOf(switch), removed)
+        }
     }
 
     @Test
@@ -379,6 +428,23 @@ class FullRemovalPolicyTest {
         )
         assertEquals("cluster:adSlot", everyFilterOn.caseName(everyFilterOn.classify(presentation)))
     }
+
+    private val targets =
+        SampleTargets.RESOLVED.copy(
+            presentationKindField = fieldRef<Presentation>("kind"),
+            presentationPayloadField = fieldRef<Presentation>("payload"),
+            clusterCaseField = fieldRef<Cluster>("case"),
+            clusterServerLogsField = fieldRef<Cluster>("serverLogs"),
+            cardKindField = fieldRef<Card>("kind"),
+            cardPayloadField = fieldRef<Card>("payload"),
+            byteStringToByteArrayMethod = toByteArrayRef<ByteString>(),
+            protobufToByteArrayMethod = toByteArrayRef<GenericPayload>(),
+        )
+
+    private inline fun <reified T> fieldRef(name: String) = FieldRef(T::class.java.name, name)
+
+    private inline fun <reified T> toByteArrayRef() =
+        MethodRef(T::class.java.name, "toByteArray", "byte[]", emptyList())
 
     private fun cluster(
         case: Int,

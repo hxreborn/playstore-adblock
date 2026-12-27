@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -27,11 +25,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.hxreborn.gplayadblock.settings.R
 import eu.hxreborn.gplayadblock.settings.ui.theme.Tokens
@@ -45,6 +44,25 @@ fun listBottomPadding(): Dp {
     if (applySheetInset > 0.dp) return applySheetInset + Tokens.ScreenMargin
     return WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 }
+
+@Composable
+fun rememberContentPadding(
+    innerPadding: PaddingValues,
+    bottomPadding: Dp,
+): PaddingValues =
+    remember(innerPadding, bottomPadding) {
+        object : PaddingValues {
+            override fun calculateLeftPadding(layoutDirection: LayoutDirection) =
+                innerPadding.calculateLeftPadding(layoutDirection)
+
+            override fun calculateTopPadding() = innerPadding.calculateTopPadding()
+
+            override fun calculateRightPadding(layoutDirection: LayoutDirection) =
+                innerPadding.calculateRightPadding(layoutDirection)
+
+            override fun calculateBottomPadding() = bottomPadding
+        }
+    }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,14 +95,6 @@ fun DetailScaffold(
             )
         },
     ) { innerPadding ->
-        val direction = LocalLayoutDirection.current
-        content(
-            PaddingValues(
-                start = innerPadding.calculateStartPadding(direction),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(direction),
-                bottom = bottomPadding,
-            ),
-        )
+        content(rememberContentPadding(innerPadding, bottomPadding))
     }
 }

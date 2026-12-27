@@ -3,11 +3,8 @@
 package eu.hxreborn.gplayadblock.settings.ui.screen
 
 import android.os.Build
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import eu.hxreborn.gplayadblock.settings.R
@@ -44,6 +40,7 @@ import eu.hxreborn.gplayadblock.settings.ui.component.SectionHeader
 import eu.hxreborn.gplayadblock.settings.ui.component.StatusCard
 import eu.hxreborn.gplayadblock.settings.ui.component.centeredContentWidth
 import eu.hxreborn.gplayadblock.settings.ui.component.listBottomPadding
+import eu.hxreborn.gplayadblock.settings.ui.component.rememberContentPadding
 import eu.hxreborn.gplayadblock.settings.ui.component.rememberLauncherIconVisible
 import eu.hxreborn.gplayadblock.settings.ui.component.shapeForPosition
 import eu.hxreborn.gplayadblock.settings.ui.icon
@@ -62,7 +59,6 @@ fun HomeScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val bottomPadding = listBottomPadding()
-    val direction = LocalLayoutDirection.current
     val launcherIconVisible by rememberLauncherIconVisible()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -76,13 +72,7 @@ fun HomeScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.centeredContentWidth(),
-            contentPadding =
-                PaddingValues(
-                    start = innerPadding.calculateStartPadding(direction),
-                    top = innerPadding.calculateTopPadding(),
-                    end = innerPadding.calculateEndPadding(direction),
-                    bottom = bottomPadding,
-                ),
+            contentPadding = rememberContentPadding(innerPadding, bottomPadding),
         ) {
             item(key = "status", contentType = "status") {
                 StatusCard(

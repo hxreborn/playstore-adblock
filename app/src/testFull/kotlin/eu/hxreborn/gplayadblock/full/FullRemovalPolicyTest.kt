@@ -227,14 +227,19 @@ class FullRemovalPolicyTest {
 
     @Test
     fun `the sports shelves switch removes its shelf and leaves the others`() {
-        val shelf = FilterSwitch.HIDE_SPORTS_SHELVES.shelf as ShelfMatch.Cluster
-        val presentation = cluster(164)
+        val shelf = FilterSwitch.HIDE_SPORTS_SHELVES.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
+        val presentation = cluster(164, serverLogs = "apps_sports_cluster_/m/05jvx")
         assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
-        val on = policy(shelfClusters = setOf(shelf.case))
         val case = on.classify(presentation)
         assertTrue(on.isRemovable(case))
         assertTrue(on.isUserFilter(case))
-        assertFalse(on.isRemovable(on.classify(cluster(MULTI_CONTENT_CLUSTER))))
+        for (tag in listOf(
+            "media_and_entertainment_engagement_content_cluster",
+            "recommended_for_you_APPLICATION",
+        )) {
+            assertFalse(on.isRemovable(on.classify(cluster(164, serverLogs = tag))))
+        }
     }
 
     @Test

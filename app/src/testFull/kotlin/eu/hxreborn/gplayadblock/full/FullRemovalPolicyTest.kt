@@ -226,6 +226,18 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `the content from your apps switch removes its shelf and leaves the others`() {
+        val shelf = FilterSwitch.HIDE_CONTENT_FROM_APPS.shelf as ShelfMatch.Cluster
+        val presentation = cluster(145)
+        assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+        val on = policy(shelfClusters = setOf(shelf.case))
+        val case = on.classify(presentation)
+        assertTrue(on.isRemovable(case))
+        assertTrue(on.isUserFilter(case))
+        assertFalse(on.isRemovable(on.classify(cluster(MULTI_CONTENT_CLUSTER))))
+    }
+
+    @Test
     fun `a device deals filter leaves other shelves of the same cluster type`() {
         val shelf = FilterSwitch.HIDE_DEVICE_DEALS.shelf as ShelfMatch.ServerLog
         val on = policy(shelfMarkers = shelf.markers)

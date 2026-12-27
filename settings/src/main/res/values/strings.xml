@@ -172,6 +172,8 @@
     <string name="hide_shorts_and_dramas_summary">Removes the Play shorts and bite-size dramas shelves</string>
     <string name="hide_device_deals">Hide device deals</string>
     <string name="hide_device_deals_summary">Removes the Deals for you shelf of Google Store device offers</string>
+    <string name="hide_content_from_apps">Hide content from your apps</string>
+    <string name="hide_content_from_apps_summary">Removes the Content from your apps and Collections shelves</string>
     <string name="sort_search_results">Sort search results</string>
     <string name="sort_search_results_summary">Adds a Sort chip to search results on phones</string>
     <string name="minimum_ratings_title">Minimum ratings for Highest rated</string>

@@ -83,6 +83,11 @@ enum class FilterSwitch(
         FilterCategory.CONTENT,
         shelf = ShelfMatch.ServerLog("apps_sports_cluster_"),
     ),
+    HIDE_CONTENT_FROM_APPS(
+        "hide_content_from_apps",
+        FilterCategory.CONTENT,
+        shelf = ShelfMatch.Cluster(145),
+    ),
     SUPPRESS_NOTIFICATION_BADGE("suppress_notification_badge", FilterCategory.ACCOUNT_MENU),
     HIDE_HELP("hide_help", FilterCategory.ACCOUNT_MENU),
     HIDE_PERSONALIZATION("hide_personalization", FilterCategory.ACCOUNT_MENU),

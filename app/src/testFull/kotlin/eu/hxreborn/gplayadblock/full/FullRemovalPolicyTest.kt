@@ -226,6 +226,59 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `the webcomic previews switch removes its shelf and leaves the others`() {
+        val shelf = FilterSwitch.HIDE_WEBCOMIC_PREVIEWS.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
+        val own = listOf("COMIC_PRE_READ_WEBTOON")
+        val others = listOf("COMIC_PRE_READ_MANGA", "recommended_for_you_APPLICATION")
+        for (tag in own) {
+            val presentation = cluster(MULTI_CONTENT_CLUSTER, serverLogs = tag)
+            assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+            val case = on.classify(presentation)
+            assertTrue(on.isRemovable(case))
+            assertTrue(on.isUserFilter(case))
+        }
+        for (tag in others) {
+            val presentation = cluster(MULTI_CONTENT_CLUSTER, serverLogs = tag)
+            assertFalse(on.isRemovable(on.classify(presentation)))
+        }
+    }
+
+    @Test
+    fun `the manga previews switch removes its shelf and leaves the others`() {
+        val shelf = FilterSwitch.HIDE_MANGA_PREVIEWS.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
+        val own = listOf("COMIC_PRE_READ_MANGA")
+        val others = listOf("COMIC_PRE_READ_WEBTOON", "recommended_for_you_APPLICATION")
+        for (tag in own) {
+            val presentation = cluster(MULTI_CONTENT_CLUSTER, serverLogs = tag)
+            assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+            val case = on.classify(presentation)
+            assertTrue(on.isRemovable(case))
+            assertTrue(on.isUserFilter(case))
+        }
+        for (tag in others) {
+            val presentation = cluster(MULTI_CONTENT_CLUSTER, serverLogs = tag)
+            assertFalse(on.isRemovable(on.classify(presentation)))
+        }
+    }
+
+    @Test
+    fun `the movies and TV picks switch removes its shelf and leaves the others`() {
+        val shelf = FilterSwitch.HIDE_MOVIES_AND_TV.shelf as ShelfMatch.ServerLog
+        val on = policy(shelfMarkers = shelf.markers)
+        val presentation =
+            cluster(106, serverLogs = "media_and_entertainment_engagement_content_cluster")
+        assertFalse(everyFilterOn.isRemovable(everyFilterOn.classify(presentation)))
+        val case = on.classify(presentation)
+        assertTrue(on.isRemovable(case))
+        assertTrue(on.isUserFilter(case))
+        for (tag in listOf("apps_sports_cluster_/m/05jvx", "recommended_for_you_APPLICATION")) {
+            assertFalse(on.isRemovable(on.classify(cluster(106, serverLogs = tag))))
+        }
+    }
+
+    @Test
     fun `the sports shelves switch removes its shelf and leaves the others`() {
         val shelf = FilterSwitch.HIDE_SPORTS_SHELVES.shelf as ShelfMatch.ServerLog
         val on = policy(shelfMarkers = shelf.markers)

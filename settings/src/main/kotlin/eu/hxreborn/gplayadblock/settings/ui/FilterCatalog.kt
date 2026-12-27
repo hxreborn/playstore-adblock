@@ -8,7 +8,9 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.CallToAction
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CircleNotifications
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.Loyalty
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.RateReview
@@ -74,6 +77,9 @@ internal val FilterSwitch.titleRes: Int
             FilterSwitch.SORT_SEARCH_RESULTS -> R.string.sort_search_results
             FilterSwitch.HIDE_SHORTS_AND_DRAMAS -> R.string.hide_shorts_and_dramas
             FilterSwitch.HIDE_DEVICE_DEALS -> R.string.hide_device_deals
+            FilterSwitch.HIDE_WEBCOMIC_PREVIEWS -> R.string.hide_webcomic_previews
+            FilterSwitch.HIDE_MANGA_PREVIEWS -> R.string.hide_manga_previews
+            FilterSwitch.HIDE_MOVIES_AND_TV -> R.string.hide_movies_and_tv
             FilterSwitch.HIDE_SPORTS_SHELVES -> R.string.hide_sports_shelves
             FilterSwitch.SUPPRESS_NOTIFICATION_BADGE -> R.string.suppress_notification_badge
             FilterSwitch.HIDE_HELP -> R.string.hide_help
@@ -123,6 +129,18 @@ internal val FilterSwitch.summaryRes: Int
 
             FilterSwitch.HIDE_DEVICE_DEALS -> {
                 R.string.hide_device_deals_summary
+            }
+
+            FilterSwitch.HIDE_WEBCOMIC_PREVIEWS -> {
+                R.string.hide_webcomic_previews_summary
+            }
+
+            FilterSwitch.HIDE_MANGA_PREVIEWS -> {
+                R.string.hide_manga_previews_summary
+            }
+
+            FilterSwitch.HIDE_MOVIES_AND_TV -> {
+                R.string.hide_movies_and_tv_summary
             }
 
             FilterSwitch.HIDE_SPORTS_SHELVES -> {
@@ -223,6 +241,9 @@ internal val FilterSwitch.icon: ImageVector
             FilterSwitch.SORT_SEARCH_RESULTS -> Icons.AutoMirrored.Outlined.Sort
             FilterSwitch.HIDE_SHORTS_AND_DRAMAS -> Icons.Outlined.VideoLibrary
             FilterSwitch.HIDE_DEVICE_DEALS -> Icons.Outlined.LocalOffer
+            FilterSwitch.HIDE_WEBCOMIC_PREVIEWS -> Icons.Outlined.Brush
+            FilterSwitch.HIDE_MANGA_PREVIEWS -> Icons.Outlined.AutoStories
+            FilterSwitch.HIDE_MOVIES_AND_TV -> Icons.Outlined.Movie
             FilterSwitch.HIDE_SPORTS_SHELVES -> Icons.Outlined.SportsBasketball
             FilterSwitch.SUPPRESS_NOTIFICATION_BADGE -> Icons.Outlined.CircleNotifications
             FilterSwitch.HIDE_HELP -> Icons.AutoMirrored.Outlined.Help

@@ -6,6 +6,7 @@ import eu.hxreborn.gplayadblock.Logger
 import eu.hxreborn.gplayadblock.discovery.ResolvedTargets
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
+import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
 import java.util.WeakHashMap
@@ -39,7 +40,8 @@ internal object EmptyPageLoader {
         targets: ResolvedTargets.PageLoader,
     ) {
         val snapshotConstructor = targets.snapshotConstructor.resolve(classLoader)
-        val rootClass = classLoader.loadClass(targets.rootClassName)
+        val publishSnapshot = targets.publishSnapshot.resolve(classLoader)
+        val rootClass = publishSnapshot.declaringClass
         val loadNext = targets.loadNext.resolve(classLoader)
         val types = snapshotConstructor.parameterTypes
         val streamIndex =
@@ -54,12 +56,18 @@ internal object EmptyPageLoader {
         val errorIndex = types.indices.single { types[it] == Throwable::class.java }
         require(loadNext.declaringClass.isAssignableFrom(rootClass))
         loadNext.isAccessible = true
+        val lastSnapshotField =
+            loadNext.declaringClass.declaredFields
+                .singleOrNull { it.type == snapshotConstructor.declaringClass }
+                ?.also { it.isAccessible = true }
+        val currentPublication = ThreadLocal<Publication>()
         val handler = Handler(Looper.getMainLooper())
         module
             .hook(snapshotConstructor)
-            .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+            .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
             .intercept { chain ->
                 val result = chain.proceed()
+                var publishHeld: Runnable? = null
                 try {
                     val stream = chain.getArg(streamIndex)
                     val children = chain.getArg(childrenIndex) as? List<*>
@@ -69,15 +77,52 @@ internal object EmptyPageLoader {
                         val attempt = requests.next(stream, children.size, hasMore, failed)
                         if (attempt != null) {
                             val delay = if (failed) retryDelayMillis(attempt) else 0L
-                            request(handler, loadNext, stream, attempt, delay)
+                            val publication = currentPublication.get()
+                            if (!failed && publication?.stream === stream) {
+                                publishHeld =
+                                    Runnable {
+                                        publishSnapshot.invoke(stream, publication.loadState)
+                                    }
+                            }
+                            request(handler, loadNext, stream, attempt, delay, publishHeld)
                         }
                     }
                 } catch (exception: Exception) {
+                    publishHeld = null
                     Logger.error("empty page check failed", exception)
                 }
+                if (publishHeld != null) throw HeldSnapshot(chain.thisObject)
                 result
             }
+        if (lastSnapshotField != null) {
+            holdEmptySnapshots(module, publishSnapshot, lastSnapshotField, currentPublication)
+        } else {
+            Logger.warn("empty page: last snapshot field not found, cannot hold empty pages")
+        }
         available = true
+    }
+
+    private fun holdEmptySnapshots(
+        module: XposedModule,
+        publishSnapshot: Method,
+        lastSnapshotField: Field,
+        currentPublication: ThreadLocal<Publication>,
+    ) {
+        module
+            .hook(publishSnapshot)
+            .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
+            .intercept { chain ->
+                val outer = currentPublication.get()
+                currentPublication.set(Publication(chain.thisObject, chain.getArg(0)))
+                try {
+                    chain.proceed()
+                } catch (held: HeldSnapshot) {
+                    lastSnapshotField.set(chain.thisObject, held.snapshot)
+                    null
+                } finally {
+                    currentPublication.set(outer)
+                }
+            }
     }
 
     private fun request(
@@ -86,6 +131,7 @@ internal object EmptyPageLoader {
         stream: Any,
         attempt: Int,
         delay: Long,
+        publishHeld: Runnable?,
     ) {
         if (!loadNext.declaringClass.isInstance(stream)) {
             // Another stream implementation: go back to keeping a placeholder shelf.
@@ -96,18 +142,45 @@ internal object EmptyPageLoader {
         // Posted, because the stream is still publishing this snapshot.
         val load =
             Runnable {
-                if (!requests.started(stream) || !available) return@Runnable
-                try {
-                    loadNext.invoke(stream)
-                    Logger.debug { "empty page: asked for the next page, attempt $attempt" }
-                } catch (exception: Exception) {
-                    // This page stays empty, but the next load keeps a placeholder shelf.
-                    requests.giveUp(stream)
-                    Logger.error("empty page: asking for the next page failed", exception)
-                }
+                if (!requests.started(stream)) return@Runnable
+                if (available && askForNextPage(loadNext, stream, attempt)) return@Runnable
+                // This page is left empty, but the next load keeps a placeholder shelf.
+                requests.giveUp(stream)
+                publish(publishHeld)
             }
         handler.postDelayed(load, delay)
     }
+
+    private fun askForNextPage(
+        loadNext: Method,
+        stream: Any,
+        attempt: Int,
+    ): Boolean =
+        try {
+            loadNext.invoke(stream)
+            Logger.debug { "empty page: asked for the next page, attempt $attempt" }
+            true
+        } catch (exception: Exception) {
+            Logger.error("empty page: asking for the next page failed", exception)
+            false
+        }
+
+    private fun publish(heldSnapshot: Runnable?) {
+        try {
+            heldSnapshot?.run()
+        } catch (exception: Exception) {
+            Logger.error("empty page: publishing the held snapshot failed", exception)
+        }
+    }
+
+    private class Publication(
+        val stream: Any?,
+        val loadState: Any?,
+    )
+
+    private class HeldSnapshot(
+        val snapshot: Any?,
+    ) : RuntimeException(null, null, false, false)
 
     internal fun retryDelayMillis(attempt: Int): Long =
         (FIRST_RETRY_MILLIS shl (attempt - 2).coerceIn(0, MAX_RETRY_DOUBLINGS))

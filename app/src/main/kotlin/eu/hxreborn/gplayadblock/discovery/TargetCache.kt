@@ -246,13 +246,13 @@ object TargetCache {
     private fun encodePageLoader(value: ResolvedTargets.PageLoader): JSONObject =
         JSONObject()
             .put("snapshotConstructor", encodeConstructor(value.snapshotConstructor))
-            .put("rootClassName", value.rootClassName)
+            .put("publishSnapshot", encodeMethod(value.publishSnapshot))
             .put("loadNext", encodeMethod(value.loadNext))
 
     private fun decodePageLoader(value: JSONObject): ResolvedTargets.PageLoader =
         ResolvedTargets.PageLoader(
             snapshotConstructor = decodeConstructor(value.getJSONObject("snapshotConstructor")),
-            rootClassName = value.getString("rootClassName"),
+            publishSnapshot = decodeMethod(value.getJSONObject("publishSnapshot")),
             loadNext = decodeMethod(value.getJSONObject("loadNext")),
         )
 

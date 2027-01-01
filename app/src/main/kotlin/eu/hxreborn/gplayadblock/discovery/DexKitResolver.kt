@@ -1235,8 +1235,7 @@ object DexKitResolver {
             Resolution.Success(
                 ResolvedTargets.PageLoader(
                     snapshotConstructor = constructor.toConstructorRef(),
-                    rootClassName =
-                        StreamPagingResolver.rootPublisher(constructor).declaredClassName,
+                    publishSnapshot = StreamPagingResolver.rootPublisher(constructor).toRef(),
                     loadNext = StreamPagingResolver.loadNext(bridge).toRef(),
                 ),
             )

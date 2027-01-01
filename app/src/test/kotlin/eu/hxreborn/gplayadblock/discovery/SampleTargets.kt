@@ -92,7 +92,7 @@ internal object SampleTargets {
                             className = "snapshot",
                             paramTypeNames = listOf("key", "java.util.List", "boolean"),
                         ),
-                    rootClassName = "root",
+                    publishSnapshot = method("publishSnapshot"),
                     loadNext = method("loadNext"),
                 ),
             pageLoaderFailure = null,

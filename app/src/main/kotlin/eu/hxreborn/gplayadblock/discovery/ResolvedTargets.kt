@@ -13,7 +13,7 @@ sealed interface ResolvedTargets {
 
     data class PageLoader(
         val snapshotConstructor: ConstructorRef,
-        val rootClassName: String,
+        val publishSnapshot: MethodRef,
         val loadNext: MethodRef,
     )
 

@@ -66,6 +66,8 @@ class FullRemovalPolicy internal constructor(
             case == PRE_REGISTRATION_GAMES_CLUSTER ||
             case == SEARCH_PROMOTION_CLUSTER
 
+    override fun removesEmptiedShelf(case: Int): Boolean = case == EDITORIAL_PROMOTION_CARD
+
     override fun caseName(case: Int): String =
         when (case) {
             EDITORIAL_PROMOTION_CARD -> "card:editorialPromotion"

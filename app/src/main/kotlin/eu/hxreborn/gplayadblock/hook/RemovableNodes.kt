@@ -78,6 +78,37 @@ internal object RemovableNodes {
         return seen
     }
 
+    fun <T> emptiedShelves(
+        rootChildIds: Collection<T>,
+        loadedIds: Set<T>,
+        removable: Set<T>,
+        parents: Map<T, Parent<T>>,
+        removesShelf: (T) -> Boolean,
+    ): Set<T> {
+        if (removable.none(removesShelf)) return emptySet()
+        val referenced = parents.values.flatMapTo(HashSet(rootChildIds)) { it.childIds }
+        return parents
+            .filter { (id, parent) ->
+                val loaded = parent.childIds.filter(loadedIds::contains)
+                parent.paginated &&
+                    id in referenced &&
+                    loaded.all(removable::contains) &&
+                    loaded.any(removesShelf)
+            }.keys
+    }
+
+    fun <T> selectWithEmptiedShelves(
+        rootChildIds: Collection<T>,
+        loadedIds: Set<T>,
+        removable: Set<T>,
+        parents: Map<T, Parent<T>>,
+        removesShelf: (T) -> Boolean,
+    ): Set<T> =
+        select(
+            removable + emptiedShelves(rootChildIds, loadedIds, removable, parents, removesShelf),
+            parents,
+        )
+
     fun <T> select(
         removableIds: Set<T>,
         parents: Map<T, Parent<T>>,

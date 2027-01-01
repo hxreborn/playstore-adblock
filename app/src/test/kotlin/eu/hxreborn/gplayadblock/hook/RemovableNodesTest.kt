@@ -66,6 +66,77 @@ class RemovableNodesTest {
         assertEquals(setOf("card1", "card2"), removable)
     }
 
+    private fun emptied(
+        shelf: RemovableNodes.Parent<String>,
+        removable: Set<String>,
+        rootChildIds: List<String> = listOf("shelf"),
+        loadedIds: Set<String> = shelf.childIds.toSet(),
+    ) = RemovableNodes.emptiedShelves(
+        rootChildIds,
+        loadedIds,
+        removable,
+        mapOf("shelf" to shelf),
+    ) { it.startsWith("promotion") }
+
+    @Test
+    fun `a stored shelf is judged by the cards loaded with the page`() {
+        val shelf = parent("promotion1", "promotion2", "later", paginated = true)
+
+        assertEquals(
+            setOf("shelf"),
+            emptied(
+                shelf,
+                setOf("promotion1", "promotion2"),
+                loadedIds = setOf("shelf", "promotion1", "promotion2"),
+            ),
+        )
+    }
+
+    @Test
+    fun `a shelf with no loaded card is not emptied`() {
+        val shelf = parent("later", paginated = true)
+
+        assertEquals(emptySet<String>(), emptied(shelf, emptySet(), loadedIds = setOf("shelf")))
+    }
+
+    @Test
+    fun `a shelf that can load more is emptied when its promotions are all removed`() {
+        val shelf = parent("promotion1", "promotion2", paginated = true)
+
+        assertEquals(setOf("shelf"), emptied(shelf, setOf("promotion1", "promotion2")))
+    }
+
+    @Test
+    fun `a shelf with promotions and ads is emptied when both are removed`() {
+        val shelf = parent("promotion1", "ad", paginated = true)
+
+        assertEquals(setOf("shelf"), emptied(shelf, setOf("promotion1", "ad")))
+    }
+
+    @Test
+    fun `a shelf keeping one card is not emptied`() {
+        val shelf = parent("promotion1", "organic", paginated = true)
+
+        assertEquals(emptySet<String>(), emptied(shelf, setOf("promotion1")))
+    }
+
+    @Test
+    fun `a shelf that can load more and held only ads is not emptied`() {
+        val shelf = parent("ad1", "ad2", paginated = true)
+
+        assertEquals(emptySet<String>(), emptied(shelf, setOf("ad1", "ad2")))
+    }
+
+    @Test
+    fun `a later page of a shelf leaves the shelf in place`() {
+        val shelf = parent("promotion1", paginated = true)
+
+        assertEquals(
+            emptySet<String>(),
+            emptied(shelf, setOf("promotion1"), rootChildIds = emptyList()),
+        )
+    }
+
     @Test
     fun `a parent with no children survives`() {
         val removable =

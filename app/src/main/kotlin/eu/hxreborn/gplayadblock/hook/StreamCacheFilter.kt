@@ -170,7 +170,15 @@ object StreamCacheFilter {
                     )
                 }
             var removableKeys = RemovableNodes.select(removableCasesByKey.keys, parentMap)
-            if (!EmptyPageLoader.active &&
+            if (EmptyPageLoader.active) {
+                removableKeys =
+                    RemovableNodes.selectWithEmptiedShelves(
+                        rootList.mapNotNull { child -> child?.let(keyFor) },
+                        records.keys,
+                        removableKeys,
+                        parentMap,
+                    ) { key -> classifier.removesEmptiedShelf(removableCasesByKey[key] ?: 0) }
+            } else if (
                 rootList.isNotEmpty() &&
                 rootList.all { child -> child != null && keyFor(child) in removableKeys }
             ) {

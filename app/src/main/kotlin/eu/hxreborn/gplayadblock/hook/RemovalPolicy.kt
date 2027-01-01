@@ -10,6 +10,8 @@ interface RemovalPolicy {
     // Cases that come from the person's own filter switches, as opposed to ads.
     fun isUserFilter(case: Int): Boolean = false
 
+    fun removesEmptiedShelf(case: Int): Boolean = false
+
     fun orderingContext(parent: Any): Any? = null
 
     fun strippedPresentation(

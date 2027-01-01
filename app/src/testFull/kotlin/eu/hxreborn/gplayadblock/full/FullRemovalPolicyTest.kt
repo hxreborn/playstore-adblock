@@ -166,6 +166,16 @@ class FullRemovalPolicyTest {
     }
 
     @Test
+    fun `only an editorial card removes the shelf it leaves empty`() {
+        val on = everyFilterOn
+        val editorial = card(AppCard(itemAdInfo = null), kind = LIVE_OPS_CARD_KIND)
+        val ad = card(AppCard(AdMetadata(bitField = ITEM_AD_INFO_BIT)), kind = 1)
+        assertTrue(on.removesEmptiedShelf(on.classify(editorial)))
+        assertFalse(on.removesEmptiedShelf(on.classify(ad)))
+        assertFalse(policy().removesEmptiedShelf(policy().classify(editorial)))
+    }
+
+    @Test
     fun `a pre-registration shelf is removed only when its filter is on`() {
         val presentation = cluster(2, serverLogs = "promotion_3000000d51_pre_registration_games")
         val searchOnly = policy(hideSearchPromotions = true)

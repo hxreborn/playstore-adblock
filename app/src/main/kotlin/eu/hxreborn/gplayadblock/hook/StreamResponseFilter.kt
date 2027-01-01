@@ -147,7 +147,15 @@ object StreamResponseFilter {
                     (children?.let { childIdsField.get(it) } as? List<*>).orEmpty().filterNotNull()
                 }
             val isUserFilter = { id: Any -> classifier.isUserFilter(removableCasesById[id] ?: 0) }
-            if (!EmptyPageLoader.active &&
+            if (EmptyPageLoader.active) {
+                removableIds =
+                    RemovableNodes.selectWithEmptiedShelves(
+                        rootChildIds,
+                        nodeWrappers.mapNotNull(nodeIdField::get).toSet(),
+                        removableIds,
+                        parentMap,
+                    ) { id -> classifier.removesEmptiedShelf(removableCasesById[id] ?: 0) }
+            } else if (
                 rootChildIds.isNotEmpty() &&
                 RemovableNodes.survivors(rootChildIds, removableIds, parentMap).isEmpty()
             ) {

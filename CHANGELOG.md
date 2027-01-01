@@ -1,3 +1,25 @@
+## [2.7.0](https://github.com/hxreborn/playstore-adblock/compare/v2.6.0...v2.7.0) (2027-01-01)
+
+### Features
+
+* **content:** add Hide content from your apps filter ([#74](https://github.com/hxreborn/playstore-adblock/issues/74)) by [@ih8legal](https://github.com/ih8legal) ([48102e6](https://github.com/hxreborn/playstore-adblock/commit/48102e61849d7a313453bce0fc08b01f2458b709))
+* **content:** add Hide manga previews filter ([#71](https://github.com/hxreborn/playstore-adblock/issues/71)) by [@ih8legal](https://github.com/ih8legal) ([685ee8c](https://github.com/hxreborn/playstore-adblock/commit/685ee8c96b2b325f88182e8936e3992bd1f90a87))
+* **content:** add Hide movies and TV picks filter ([#72](https://github.com/hxreborn/playstore-adblock/issues/72)) by [@ih8legal](https://github.com/ih8legal) ([19f93cb](https://github.com/hxreborn/playstore-adblock/commit/19f93cb55e5abeb6c10de3df09c6c8007de68e6e))
+* **content:** add Hide sports shelves filter ([#73](https://github.com/hxreborn/playstore-adblock/issues/73)) by [@ih8legal](https://github.com/ih8legal) ([5c35524](https://github.com/hxreborn/playstore-adblock/commit/5c35524fb57dbc34eeb261b60b7e03960968f6aa))
+* **content:** add Hide webcomic previews filter ([#70](https://github.com/hxreborn/playstore-adblock/issues/70)) by [@ih8legal](https://github.com/ih8legal) ([ee5168d](https://github.com/hxreborn/playstore-adblock/commit/ee5168d4bf0eb37f2f814473c6787664cd927ff7))
+
+### Bug Fixes
+
+* **content:** clear stored pages after a module update by [@hxreborn](https://github.com/hxreborn) ([ea92be1](https://github.com/hxreborn/playstore-adblock/commit/ea92be18a85cb8ab444866b2e73cdd8e9881e334))
+* **content:** remove a shelf when the editorial filter empties it by [@hxreborn](https://github.com/hxreborn) ([cdd125a](https://github.com/hxreborn/playstore-adblock/commit/cdd125a061efe5786359735cc8c193c7c8931082))
+* **hook:** keep Play Store open on account switch with a hidden tab by [@hxreborn](https://github.com/hxreborn) ([d901162](https://github.com/hxreborn/playstore-adblock/commit/d901162587f403ee50e379db94ccb177ece0fb23)), closes [#68](https://github.com/hxreborn/playstore-adblock/issues/68)
+* **hook:** keep the tab loading until the next page arrives by [@hxreborn](https://github.com/hxreborn) ([3fdca0e](https://github.com/hxreborn/playstore-adblock/commit/3fdca0ed1a8dd17716b658aacd8a132a8f9e099d))
+
+### Performance Improvements
+
+* **settings:** rebuild the logo shape only while it changes by [@hxreborn](https://github.com/hxreborn) ([9a8077f](https://github.com/hxreborn/playstore-adblock/commit/9a8077f61db1efacc3a452fb3ba0a424bbafb6b1))
+* **settings:** stop rebuilding screens while the top bar shrinks by [@hxreborn](https://github.com/hxreborn) ([8766846](https://github.com/hxreborn/playstore-adblock/commit/8766846bcbe4c1eb66673059ee868ad913846c7b))
+
 ## [2.6.0](https://github.com/hxreborn/playstore-adblock/compare/v2.5.0...v2.6.0) (2026-12-26)
 
 ### Features

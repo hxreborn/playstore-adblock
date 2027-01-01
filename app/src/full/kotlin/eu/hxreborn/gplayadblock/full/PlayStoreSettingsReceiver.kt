@@ -18,8 +18,6 @@ import android.os.SystemClock
 import eu.hxreborn.gplayadblock.BuildConfig
 import eu.hxreborn.gplayadblock.Logger
 import eu.hxreborn.gplayadblock.settings.protocol.RestartProtocol
-import java.io.File
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 object PlayStoreSettingsReceiver {
@@ -98,15 +96,8 @@ object PlayStoreSettingsReceiver {
     }
 
     private fun clearStreamCache(context: Context): Boolean =
-        try {
-            StreamCacheCleaner.clear(File(context.cacheDir, RestartProtocol.STREAM_DATA_STORE_DIR))
-            true
-        } catch (exception: IOException) {
-            Logger.warn("stream cache clear failed, restart continues", exception)
-            false
-        } catch (exception: SecurityException) {
-            Logger.warn("stream cache clear failed, restart continues", exception)
-            false
+        StreamCacheCleaner.tryClear("stream cache clear failed, restart continues") {
+            StreamCacheCleaner.clear(StreamCacheCleaner.directory(context))
         }
 
     private fun replyAndStopProcess(

@@ -1,11 +1,43 @@
 package eu.hxreborn.gplayadblock.full
 
+import android.content.Context
+import eu.hxreborn.gplayadblock.Logger
+import eu.hxreborn.gplayadblock.settings.protocol.RestartProtocol
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 internal object StreamCacheCleaner {
+    fun directory(context: Context): File =
+        File(context.cacheDir, RestartProtocol.STREAM_DATA_STORE_DIR)
+
+    fun tryClear(
+        failureMessage: String,
+        clear: () -> Unit,
+    ): Boolean =
+        try {
+            clear()
+            true
+        } catch (exception: IOException) {
+            Logger.warn(failureMessage, exception)
+            false
+        } catch (exception: SecurityException) {
+            Logger.warn(failureMessage, exception)
+            false
+        }
+
+    fun clearAfterModuleUpdate(
+        directory: File,
+        lastModule: File,
+        module: String,
+    ) {
+        if (lastModule.isFile && lastModule.readText() == module) return
+        clear(directory)
+        lastModule.parentFile?.mkdirs()
+        lastModule.writeText(module)
+    }
+
     fun clear(directory: File) {
         val path = directory.toPath()
         if (Files.isSymbolicLink(path)) throw IOException("$directory is a link")

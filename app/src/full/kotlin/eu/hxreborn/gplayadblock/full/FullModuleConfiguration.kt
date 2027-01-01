@@ -133,7 +133,10 @@ class FullModuleConfiguration(
             Logger.error("optional filters skipped after repeated Play Store crashes")
             showOptionalFiltersDisabled()
         }
-        if (contentPolicyCreated) installCrashRecorder(guard)
+        if (contentPolicyCreated) {
+            installCrashRecorder(guard)
+            clearPagesFromPreviousModule()
+        }
         if (groups.isEmpty()) return
         val optionalTargets = optionalTargets(groups)
         optionalTargets.failures.forEach { (group, reason) ->
@@ -380,6 +383,16 @@ class FullModuleConfiguration(
             fingerprint = cacheKey.toString(),
         )
 
+    private fun clearPagesFromPreviousModule() {
+        StreamCacheCleaner.tryClear("stream cache clear after module update failed") {
+            StreamCacheCleaner.clearAfterModuleUpdate(
+                directory = StreamCacheCleaner.directory(application),
+                lastModule = File(application.applicationInfo.dataDir, LAST_MODULE_PATH),
+                module = cacheKey.moduleApkPath,
+            )
+        }
+    }
+
     private fun installCrashRecorder(guard: CrashLoopGuard) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
@@ -414,6 +427,7 @@ class FullModuleConfiguration(
     }
 
     companion object {
+        private const val LAST_MODULE_PATH = "files/playstore-adblock/stream-cache-module"
         private val SEARCH_GROUPS =
             listOf(
                 OptionalGroup.SEARCH_ORDER,

@@ -34,6 +34,41 @@ class StreamCacheCleanerTest {
     }
 
     @Test
+    fun `pages stored under another module build are cleared once`() {
+        val stream = temporary.newFolder("streamdatastore")
+        val lastModule = temporary.root.resolve("files/playstore-adblock/stream-cache-module")
+        val start = { module: String ->
+            StreamCacheCleaner.clearAfterModuleUpdate(stream, lastModule, module)
+        }
+        val page = stream.resolve("page")
+
+        page.writeText("stored before the marker existed")
+        start("first.apk")
+        assertFalse(page.exists())
+
+        page.writeText("stored by the same build")
+        start("first.apk")
+        assertTrue(page.exists())
+
+        start("second.apk")
+        assertFalse(page.exists())
+    }
+
+    @Test
+    fun `a failed clear is tried again on the next start`() {
+        val outside = temporary.newFolder("outside")
+        val stream = temporary.root.resolve("streamdatastore")
+        Files.createSymbolicLink(stream.toPath(), outside.toPath())
+        val lastModule = temporary.root.resolve("stream-cache-module")
+
+        assertThrows(IOException::class.java) {
+            StreamCacheCleaner.clearAfterModuleUpdate(stream, lastModule, "first.apk")
+        }
+
+        assertFalse(lastModule.exists())
+    }
+
+    @Test
     fun `a feed cache that is itself a symlink is refused`() {
         val outside = temporary.newFolder("outside")
         outside.resolve("page").writeText("keep")
